@@ -1,8 +1,8 @@
-# WaxyTV v0.5.1 · Source de référence
+# WaxyTV v0.5.2 · Source de référence
 
 [Consignes de développement et de publication](AGENTS.md) · [Versions téléchargeables](https://github.com/Howaitorufu/WaxyTV/releases)
 
-[Configuration de GitHub, signature permanente et publication Stable](GITHUB_STABLE.md)
+[Procédure officielle de publication](Publication.MD) · [Configuration GitHub Stable](GITHUB_STABLE.md)
 
 Le script local produit uniquement un APK de test dans dist/update. Le guide de stabilisation 0.4.0 est historique. La publication officielle passe par le workflow Stable.
 [Guide de stabilisation et de validation](STABILISATION.md)
