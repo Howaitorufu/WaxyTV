@@ -1,0 +1,3 @@
+- Vérification automatique des mises à jour Waxy IPTV et contrôle manuel dans les réglages.
+- Possibilité de reporter une proposition ou d’ignorer uniquement la version affichée.
+- Téléchargement avec progression, annulation et vérification de l’APK avant installation.

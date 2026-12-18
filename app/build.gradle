@@ -1,0 +1,63 @@
+buildscript {
+ if (gradle.startParameter.offline) configurations.classpath.resolutionStrategy.force(
+  'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10','org.jetbrains.kotlin:kotlin-reflect:1.8.21','org.jetbrains.kotlin:kotlin-stdlib:1.9.22')
+}
+plugins {
+ id 'com.android.application' version '8.2.0'
+ id 'org.jetbrains.kotlin.android' version '1.9.22'
+}
+apply plugin: 'kotlin-kapt'
+def localStore = providers.gradleProperty('localDesignStore').orNull == 'true'
+android {
+ sourceSets.main.java.srcDir(localStore ? 'src/localStore/java' : 'src/dataStore/java')
+ def debugKey = rootProject.file(providers.gradleProperty('debugKeyFile').getOrElse('.gradle/debug.jks'))
+ if (debugKey.exists()) signingConfigs.debug.storeFile=debugKey
+ namespace 'fr.waxy'
+ compileSdk 34
+ defaultConfig {
+  applicationId 'fr.waxy.iptv'
+  minSdk 23
+  targetSdk 34
+  versionCode 11
+  versionName '0.5.0'
+  def channel = rootProject.file("stable-channel.txt").text.trim()
+  if(channel && !(channel ==~ /https:\/\/[a-zA-Z0-9.\-:]+\/[a-zA-Z0-9_~.\-\/]+/)) throw new GradleException("URL Stable invalide")
+  buildConfigField 'String','UPDATE_MANIFEST_URL','"' + channel + '"' 
+ }
+ flavorDimensions 'engine'
+ productFlavors {
+  platform { dimension 'engine' }
+  media3 { dimension 'engine' }
+ }
+ buildFeatures { compose true; buildConfig true }
+ composeOptions { kotlinCompilerExtensionVersion '1.5.8' }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+ kotlinOptions { jvmTarget='17' }
+}
+if(gradle.startParameter.offline) configurations.configureEach { resolutionStrategy.force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10','org.jetbrains.kotlin:kotlin-stdlib:1.9.22','org.jetbrains.kotlin:kotlin-reflect:1.8.21' }
+dependencies {
+ if (!localStore) implementation 'androidx.datastore:datastore-preferences:1.0.0'
+ implementation 'com.google.guava:guava:32.1.3-android'
+ implementation 'androidx.compose.foundation:foundation:1.6.0'
+ implementation 'androidx.compose.ui:ui:1.6.0'
+ implementation 'androidx.collection:collection:1.4.0'
+ implementation 'androidx.activity:activity-compose:1.8.1'
+ implementation 'androidx.compose.material3:material3:1.1.2'
+ implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.6.2'
+ implementation 'androidx.room:room-ktx:2.6.1'
+ kapt 'androidx.room:room-compiler:2.6.1'
+ implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+ implementation 'com.google.code.gson:gson:2.10'
+ implementation 'io.coil-kt:coil-compose:2.5.0'
+ implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+ ['exoplayer','exoplayer-hls','exoplayer-dash','ui'].each { media3Implementation "androidx.media3:media3-${it}:1.3.1" }
+ testImplementation 'junit:junit:4.13.2'
+}
+
+
+
+androidComponents {
+ onVariants(selector().all()) { variant ->
+  if (variant.minSdk.apiLevel != 23) throw new GradleException("Waxy FireTV requires minSdk 23")
+ }
+}

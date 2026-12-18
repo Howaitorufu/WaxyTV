@@ -1,0 +1,116 @@
+name: Waxy IPTV - Stable
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+concurrency:
+  group: waxy-stable
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'Howaitorufu/WaxyTV'
+    runs-on: ubuntu-latest
+    environment: stable-signing
+    permissions:
+      contents: write
+    env:
+      BT: '34.0.0'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Validate tag and install Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sdkmanager "platforms;android-34" "build-tools;$BT"
+          echo "TOOLS=$ANDROID_HOME/build-tools/$BT" >> "$GITHUB_ENV"
+      - name: Unit tests and unsigned release
+        run: |
+          set -euo pipefail
+          bash gradlew --no-daemon clean :app:testPlatformReleaseUnitTest :app:assemblePlatformRelease -PlocalDesignStore=true
+          python3 tools/check_recent.py
+          python3 tools/check_publish.py
+          python3 tools/check_migration.py app/build/generated/source/kapt/platformRelease/fr/waxy/database/Cache_Impl.java
+          apk=app/build/outputs/apk/platform/release/app-platform-release-unsigned.apk
+          "$TOOLS/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest.txt"
+          grep -Fx "sdkVersion:'23'" "$RUNNER_TEMP/manifest.txt"
+          "$TOOLS/zipalign" -f 4 "$apk" "$RUNNER_TEMP/aligned.apk"
+      - name: Sign with permanent certificate
+        shell: bash
+        env:
+          KS_B64: ${{ secrets.WAXY_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.WAXY_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.WAXY_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.WAXY_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/waxy-signing.keystore"
+          trap 'rm -f -- "$key"' EXIT
+          test -n "$KS_B64" && test -n "$KS_PASS" && test -n "$KS_ALIAS" && test -n "$KEY_PASS" || exit 1
+          printf '%s' "$KS_B64" | base64 --decode > "$key"
+          unset KS_B64
+          "$TOOLS/apksigner" sign --ks "$key" --ks-key-alias "$KS_ALIAS" \
+            --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
+            --v1-signing-enabled true --v2-signing-enabled true --v4-signing-enabled false \
+            --out "$RUNNER_TEMP/signed.apk" "$RUNNER_TEMP/aligned.apk"
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/waxy-signing.keystore"
+      - name: Verify APK, signing fingerprint and version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAXY_CERT_SHA256: ${{ vars.WAXY_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          args=()
+          previous=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
+          if [[ -n "$previous" ]]; then
+            gh release download "$previous" --repo "$GITHUB_REPOSITORY" -p Waxy-IPTV-latest.apk -O "$RUNNER_TEMP/previous.apk"
+            args+=(--previous "$RUNNER_TEMP/previous.apk")
+          fi
+          python3 tools/prepare_update.py "$RUNNER_TEMP/signed.apk" --tools "$TOOLS" \
+            --tag "$GITHUB_REF_NAME" --out dist/update "${args[@]}"
+          python3 tools/check_indicators.py dist/update/Waxy-IPTV-latest.apk
+          mkdir -p "$RUNNER_TEMP/pages"
+          cp dist/update/latest.json "$RUNNER_TEMP/pages/latest.json"
+      - name: Publish stable GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          asset=dist/update/Waxy-IPTV-latest.apk
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$asset" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --latest --draft=false --prerelease=false \
+              --title "Waxy IPTV $tag" --notes-file RELEASE_NOTES.md
+          else
+            gh release create "$tag" "$asset" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+              --title "Waxy IPTV $tag" --notes-file RELEASE_NOTES.md
+          fi
+      - name: Stage only latest.json for Pages
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/pages
+  pages:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish GitHub Pages manifest
+        id: deploy
+        uses: actions/deploy-pages@v4

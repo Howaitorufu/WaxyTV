@@ -1,0 +1,39 @@
+allprojects {
+ if(name=='app') {
+  buildDir = new File(projectDir,"build/verified")
+  tasks.matching {it.name=='kaptPlatformDebugKotlin'}.configureEach { t ->
+   t.actions.clear()
+   doLast {
+    def compiler=javax.tools.ToolProvider.systemJavaCompiler
+    def manager=compiler.getStandardFileManager(null,null,null)
+    def dest=new File(project.buildDir,"generated/source/kapt/platformDebug")
+    dest.mkdirs()
+    def cp=project.tasks.getByName("compilePlatformDebugJavaWithJavac").classpath.files.toList()
+    cp.add(new File(System.getenv("ANDROID_HOME"),"platforms/android-34/android.jar"))
+    def stub=project.fileTree(new File(project.buildDir,"tmp/kapt3/stubs/platformDebug")) {include "fr/waxy/database/*.java","fr/waxy/domain/*.java"}
+    def args=["-proc:only","-encoding","UTF-8","-s",dest.path,"-processorpath",t.kaptClasspath.asPath,"-processor","androidx.room.RoomProcessor","-classpath",cp.join(File.pathSeparator)]
+    if(!compiler.getTask(null,manager,null,args,null,manager.getJavaFileObjectsFromFiles(stub.files)).call())throw new GradleException("Room failed")
+    try {manager.close()}catch(java.nio.file.AccessDeniedException ex){logger.warn("ZipFS cleanup: "+ex.message)}
+   }
+  }
+ }
+ tasks.withType(JavaCompile).configureEach { t ->
+   t.actions.clear()
+   doLast {
+    def compiler=javax.tools.ToolProvider.systemJavaCompiler
+    def manager=compiler.getStandardFileManager(null,null,null)
+    def dest=t.destinationDirectory.get().asFile
+    dest.mkdirs()
+    def cp=t.classpath.files.collect { f ->
+      if(!f.isDirectory())return f
+      def jar=new File(t.temporaryDir,"classes"+f.absolutePath.hashCode()+".jar")
+      project.ant.jar(destfile:jar,basedir:f)
+      jar
+    }
+    cp.add(new File(System.getenv("ANDROID_HOME"),"platforms/android-34/android.jar"))
+    def args=["-proc:none","-encoding","UTF-8","-d",dest.path,"-classpath",cp.join(File.pathSeparator)]
+    if(!compiler.getTask(null,manager,null,args,null,manager.getJavaFileObjectsFromFiles(t.source.files)).call())throw new GradleException("Compilation failed")
+    try {manager.close()}catch(java.nio.file.AccessDeniedException ex){logger.warn("ZipFS cleanup: "+ex.message)}
+   }
+ }
+}
