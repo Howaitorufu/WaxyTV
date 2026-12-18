@@ -54,16 +54,16 @@ jobs:
           fi
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
-          sdkmanager "platforms;android-34" "build-tools;$BT"
+          sdkmanager "platforms;android-36" "build-tools;$BT"
           echo "TOOLS=$ANDROID_HOME/build-tools/$BT" >> "$GITHUB_ENV"
       - name: Unit tests and unsigned release
         run: |
           set -euo pipefail
-          bash gradlew --no-daemon clean :app:testPlatformReleaseUnitTest :app:assemblePlatformRelease -PlocalDesignStore=true
+          bash gradlew --no-daemon clean :app:testMedia3ReleaseUnitTest :app:assembleMedia3Release -PlocalDesignStore=true
           python3 tools/check_recent.py
           python3 tools/check_publish.py
-          python3 tools/check_migration.py app/build/generated/source/kapt/platformRelease/fr/waxy/database/Cache_Impl.java
-          apk=app/build/outputs/apk/platform/release/app-platform-release-unsigned.apk
+          python3 tools/check_migration.py app/build/generated/source/kapt/media3Release/fr/waxy/database/Cache_Impl.java
+          apk=app/build/outputs/apk/media3/release/app-media3-release-unsigned.apk
           "$TOOLS/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest.txt"
           grep -Fx "sdkVersion:'23'" "$RUNNER_TEMP/manifest.txt"
           "$TOOLS/zipalign" -f 4 "$apk" "$RUNNER_TEMP/aligned.apk"
