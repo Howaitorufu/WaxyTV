@@ -119,7 +119,7 @@ jobs:
           python3 tools/prepare_update.py "$RUNNER_TEMP/signed.apk" --tools "$TOOLS" \
             --tag "$RELEASE_TAG" --out dist/update "${args[@]}"
           python3 tools/verify_apk.py "$RUNNER_TEMP/signed.apk" "$TOOLS/aapt"
-          python3 tools/check_indicators.py dist/update/WaxyTV v0.5.2.apk
+          python3 tools/check_indicators.py "dist/update/WaxyTV v0.5.2.apk"
           mkdir -p "$RUNNER_TEMP/pages"
           cp dist/update/latest.json "$RUNNER_TEMP/pages/latest.json"
           echo "manifest=$(sha256sum dist/update/latest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
