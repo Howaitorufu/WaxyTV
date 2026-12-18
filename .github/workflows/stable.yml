@@ -90,13 +90,14 @@ jobs:
           tag="$GITHUB_REF_NAME"
           asset=dist/update/Waxy-IPTV-latest.apk
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$tag" "$asset" --repo "$GITHUB_REPOSITORY" --clobber
-            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --latest --draft=false --prerelease=false \
-              --title "Waxy IPTV $tag" --notes-file RELEASE_NOTES.md
+            echo "Checking existing release without replacing its APK"
           else
             gh release create "$tag" "$asset" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
               --title "Waxy IPTV $tag" --notes-file RELEASE_NOTES.md
           fi
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" -p Waxy-IPTV-latest.apk -O "$RUNNER_TEMP/published.apk"
+          cmp "$asset" "$RUNNER_TEMP/published.apk"
+          test "$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" = "$tag"
       - name: Stage only latest.json for Pages
         uses: actions/upload-pages-artifact@v4
         with:

@@ -13,7 +13,8 @@ for lib, path in re.findall(r"from \[([^\]]+)\] (.*?AndroidManifest\.xml)(?::\d+
     assert level <= 23, (lib,level)
     rows.add((lib,level))
 assert rows, "Missing manifest data"
-Path("../dependencies-050.csv").write_text("Library,MinSdk\n"+"".join(f"{lib},{level}\n" for lib,level in sorted(rows)),encoding="utf8")
+Path("dist").mkdir(exist_ok=True)
+Path("dist/dependencies.csv").write_text("Library,MinSdk\n"+"".join(f"{lib},{level}\n" for lib,level in sorted(rows)),encoding="utf8")
 with zipfile.ZipFile(apk) as z:
     assert z.testzip() is None
     assert not [name for name in z.namelist() if name.endswith(".so")]

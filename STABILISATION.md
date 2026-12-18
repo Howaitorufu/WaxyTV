@@ -2,26 +2,26 @@
 
 ## Construction de référence
 
-Le seul dossier à ouvrir est FireTV. Le projet parent IPTV, hors de la zone d’écriture, est une copie historique API 26. Les archives de versions précédentes ne sont pas des sources de compilation courantes.
+Ouvrir la racine du dépôt. Les versions archivées sont conservées pour référence.
 
 Depuis le répertoire dist de cette machine, utiliser PowerShell 7 et Python 3.
 
 ```powershell
-rtk proxy pwsh -File FireTV/build-tv.ps1 -CleanBuild
+rtk proxy pwsh -File build-tv.ps1 -CleanBuild
 ```
 
 Le script exploite le cache Gradle 8.2, le JDK 17 local, le SDK 34 et les outils de vérification 36.0.0. Il vérifie la clé de débogage historique et crée Waxy-IPTV-0.4.0-universal.apk dans dist après les contrôles. Une clé de production différente ne permettrait pas de mettre à jour directement cette installation de test.
 
-Le build standard connecté depuis FireTV utilise le wrapper du projet.
+Le build standard connecté depuis la racine utilise le wrapper du projet.
 
 ```powershell
-rtk proxy .\gradlew.bat clean testPlatformDebugUnitTest assemblePlatformDebug -PlocalDesignStore=true -PdebugKeyFile=../../.gradle/debug.jks
+rtk proxy .\gradlew.bat clean testPlatformDebugUnitTest assemblePlatformDebug -PlocalDesignStore=true -PdebugKeyFile=.gradle/debug.jks
 ```
 
 Media3 est expérimental. Sur un poste disposant de Google Maven et Maven Central, la commande de contrôle correspondante est la suivante.
 
 ```powershell
-rtk proxy .\gradlew.bat :app:checkMedia3DebugAarMetadata :app:testMedia3DebugUnitTest :app:assembleMedia3Debug -PlocalDesignStore=true -PdebugKeyFile=../../.gradle/debug.jks
+rtk proxy .\gradlew.bat :app:checkMedia3DebugAarMetadata :app:testMedia3DebugUnitTest :app:assembleMedia3Debug -PlocalDesignStore=true -PdebugKeyFile=.gradle/debug.jks
 ```
 
 Cette variante inclut le moteur Android commun avec une tentative Media3 en mode automatique. Les dépendances Media3 1.3.1 ne sont pas disponibles sur la machine de création. Le réglage du tampon, DASH, les sous-titres, la sélection de pistes vidéo et le basculement ExoPlayer vers MediaPlayer restent à valider dans cette variante. Le choix de versions par suffixe de titre est indépendant de la sélection de pistes vidéo.
@@ -37,7 +37,7 @@ Cette variante inclut le moteur Android commun avec une tentative Media3 en mode
 
 ## Parcours à vérifier sur appareil
 
-Ces essais matériels ne sont pas couverts par JUnit. Le script Test-FireTV-040.ps1 dans dist tente une mise à jour sans effacer les données, puis démarre l’activité TV.
+Ces essais matériels ne sont pas couverts par JUnit. Le script Test-FireTV-040.ps1 dans archives/distributions tente une mise à jour sans effacer les données, puis démarre l’activité TV.
 
 1. Mettre à jour depuis la 0.3.2, contrôler le profil actif, les favoris, la progression et les dates du catalogue et du guide.
 2. Essayer un mot de passe erroné, un serveur injoignable puis un compte valide. Vérifier la rétention des champs et l’absence de création sur refus.

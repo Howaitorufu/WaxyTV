@@ -1,11 +1,13 @@
 # Waxy IPTV 0.5.0 · Source de référence
 
+[Consignes de développement et de publication](AGENTS.md) · [Versions téléchargeables](https://github.com/Howaitorufu/WaxyTV/releases)
+
 [Configuration de GitHub, signature permanente et publication Stable](GITHUB_STABLE.md)
 
-Le script local produit uniquement un APK de test dans ../update. Le guide de stabilisation 0.4.0 est historique. La publication officielle passe par le workflow Stable.
+Le script local produit uniquement un APK de test dans dist/update. Le guide de stabilisation 0.4.0 est historique. La publication officielle passe par le workflow Stable.
 [Guide de stabilisation et de validation](STABILISATION.md)
 
-Depuis ce dossier, le build de référence Windows est `rtk proxy pwsh -File build-tv.ps1 -CleanBuild`. Sur une installation standard avec réseau, utiliser `gradlew.bat clean testPlatformDebugUnitTest assemblePlatformDebug -PlocalDesignStore=true -PdebugKeyFile=../../.gradle/debug.jks` avec la clé historique pour les mises à jour. La clé privée reste hors de l’archive. Ne pas construire le projet parent.
+Depuis ce dossier, le build de référence Windows est `rtk proxy pwsh -File build-tv.ps1 -CleanBuild`. Sur une installation standard avec réseau, utiliser `gradlew.bat clean testPlatformDebugUnitTest assemblePlatformDebug -PlocalDesignStore=true -PdebugKeyFile=.gradle/debug.jks` avec la clé historique pour les mises à jour. La clé privée reste hors de l’archive.
 
 La version apparaît en haut de Réglages. Ouvrir Profil → Modifier ou Réglages → Modifier le profil. Le renommage seul fonctionne hors ligne. Une nouvelle source doit fournir un catalogue valide avant enregistrement. Les favoris et la progression restent associés aux identifiants des contenus du profil.
 

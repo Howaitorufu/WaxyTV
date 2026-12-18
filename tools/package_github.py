@@ -4,10 +4,12 @@ import re
 import zipfile
 
 root = Path(__file__).resolve().parents[1]
-out = root.parent / "Waxy-IPTV-0.5.0-GitHub.zip"
+version = re.search(r"versionName\s+'(\d+\.\d+\.\d+)'", (root / "app/build.gradle").read_text(encoding="utf8"))[1]
+out = root / "dist" / f"Waxy-IPTV-{version}-GitHub.zip"
+out.parent.mkdir(exist_ok=True)
 fixed = [
     ".github/workflows/stable.yml", ".gitattributes", ".gitignore",
-    "GITHUB_STABLE.md", "README.md", "RELEASE_NOTES.md",
+    "AGENTS.md", "GITHUB_STABLE.md", "README.md", "RELEASE_NOTES.md",
     "STABILISATION.md", "stable-channel.txt", "gradlew", "gradlew.bat",
     "build-tv.ps1", "app/build.gradle", "gradle.properties",
     "settings.gradle", "gradle/wrapper/gradle-wrapper.jar",

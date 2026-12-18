@@ -25,7 +25,7 @@ def prepare():
     parser = argparse.ArgumentParser()
     parser.add_argument("apk", type=Path)
     parser.add_argument("--tools", type=Path, required=True)
-    parser.add_argument("--out", type=Path, default=ROOT.parent / "update")
+    parser.add_argument("--out", type=Path, default=ROOT / "dist" / "update")
     parser.add_argument("--tag")
     parser.add_argument("--test-only", action="store_true")
     parser.add_argument("--previous", type=Path)

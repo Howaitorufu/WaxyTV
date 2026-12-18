@@ -1,6 +1,6 @@
 # Publier Waxy IPTV sur le canal Stable
 
-Le dossier **FireTV est la racine du dépôt**. Les dossiers app, gradle, tools et .github doivent être directement visibles à la racine de Howaitorufu/WaxyTV. Ne pas importer le dossier parent IPTV ou le répertoire dist de travail. Utiliser l’archive de sources préparée pour GitHub.
+Travailler à la racine du dépôt Howaitorufu/WaxyTV sur main. Consulter [les consignes](AGENTS.md) avant chaque publication.
 
 - [Dépôt public prévu](https://github.com/Howaitorufu/WaxyTV)
 - [Manifeste Stable](https://howaitorufu.github.io/WaxyTV/latest.json)
@@ -55,12 +55,10 @@ Le Base64 n’est pas un chiffrement. Ne jamais le coller dans le code ou les jo
 
 ## 4. Première publication
 
-Avant tout push, relire la liste des fichiers indexés et vérifier que .github/workflows/stable.yml est inclus. Utiliser un dépôt Git vide pour les commandes d’initialisation suivantes. Si le dépôt contient déjà des commits, partir de son clone à jour.
+Avant tout push, relire la liste des fichiers indexés et vérifier que .github/workflows/stable.yml est inclus. Exécuter ces commandes dans un clone synchronisé avec origin/main.
 
 ```powershell
-rtk git init -b main
-rtk git remote add origin https://github.com/Howaitorufu/WaxyTV.git
-rtk git add .github .gitattributes .gitignore app/src app/build.gradle gradle gradlew gradlew.bat gradle.properties settings.gradle tools build-tv.ps1 stable-channel.txt README.md RELEASE_NOTES.md GITHUB_STABLE.md STABILISATION.md
+rtk git add AGENTS.md .github .gitattributes .gitignore app/src app/build.gradle gradle gradlew gradlew.bat gradle.properties settings.gradle tools build-tv.ps1 stable-channel.txt README.md RELEASE_NOTES.md GITHUB_STABLE.md STABILISATION.md
 rtk git diff --cached --name-only
 rtk git diff --cached --check
 ```
@@ -76,7 +74,7 @@ rtk git push origin v0.5.0
 
 Dans Actions, suivre **Waxy IPTV - Stable**. Le job release exécute les tests JVM release, compile le projet platform avec stockage local, valide le minimum API 23, aligne et signe l’APK. Le script tools/prepare_update.py extrait les versions avec aapt, vérifie le certificat avec apksigner, calcule taille et SHA-256 et écrit les deux fichiers publics. Le tag doit correspondre à versionName. La dernière Release sert de garde contre une diminution du versionCode.
 
-La Release contient le fichier fixe **Waxy-IPTV-latest.apk**. GitHub ajoute aussi ses archives automatiques de sources pour le tag. Le job pages ne reçoit que le manifeste. Si la Release est immuable, publier un nouveau tag pour modifier l’APK. Pendant la propagation de Pages, un décalage entre les deux fichiers provoquera un rejet par les contrôles d’intégrité. Refaire une vérification une fois les deux ressources disponibles.
+La Release contient le fichier fixe **Waxy-IPTV-latest.apk**. GitHub ajoute aussi ses archives automatiques de sources pour le tag. Le job pages ne reçoit que le manifeste. Pour préserver chaque téléchargement, publier un nouveau tag pour modifier l’APK. Pendant la propagation de Pages, un décalage entre les deux fichiers provoquera un rejet par les contrôles d’intégrité. Refaire une vérification une fois les deux ressources disponibles.
 
 ## 5. Versions suivantes
 

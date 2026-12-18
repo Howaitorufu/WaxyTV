@@ -1,7 +1,8 @@
 param([string]$Stage="stable",[switch]$CleanBuild)
 $ErrorActionPreference="Stop"
 Set-Location $PSScriptRoot
-if(!(Test-Path ../../.gradle/debug.jks)){throw "Clé de mise à jour absente"}
+New-Item -ItemType Directory -Force dist | Out-Null
+if(!(Test-Path .gradle/debug.jks)){throw "Clé de mise à jour absente"}
 $env:JAVA_HOME="$HOME/.jdks/jbr-17.0.14"
 $env:ANDROID_HOME="$env:LOCALAPPDATA/Android/Sdk"
 $env:ANDROID_USER_HOME="$pwd/.gradle/android"
@@ -9,10 +10,10 @@ $env:GRADLE_USER_HOME="$pwd/.gradle/home"
 $env:GRADLE_RO_DEP_CACHE="$HOME/.gradle/caches"
 $gradle=(Get-ChildItem ~/.gradle/wrapper/dists -Filter gradle.bat -Recurse | Select-Object -First 1).FullName
 
-$log="../check-$Stage.log"
+$log="dist/check-$Stage.log"
 $tasks=@("testPlatformDebugUnitTest","assemblePlatformDebug")
 if($CleanBuild){$tasks=@("clean")+$tasks}
-& $gradle --offline -PlocalDesignStore=true '-PdebugKeyFile=../../.gradle/debug.jks' -I tools/windows-zipfs.gradle @tasks -x kaptPlatformDebugUnitTestKotlin *> $log
+& $gradle --offline -PlocalDesignStore=true '-PdebugKeyFile=.gradle/debug.jks' -I tools/windows-zipfs.gradle @tasks -x kaptPlatformDebugUnitTestKotlin *> $log
 if($LASTEXITCODE){Select-String '^e:|failed|^> Could|^\* What|^A problem' $log | Select-Object -First 12; Get-Content $log -Tail 18; exit 1}
 $apk="app/build/verified/outputs/apk/platform/debug/app-platform-debug.apk"
 $b="$env:ANDROID_HOME/build-tools/36.0.0"
