@@ -10,8 +10,8 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSET = "WaxyTV-latest.apk"
-URL = "https://github.com/Howaitorufu/WaxyTV/releases/latest/download/" + ASSET
+ASSET = lambda version: f"WaxyTV v{version}.apk"
+URL = lambda version: f"https://github.com/Howaitorufu/WaxyTV/releases/download/v{version}/WaxyTV%20v{version}.apk"
 TEST_CERT = "b0acb86e02ea9beeedd3f4c4e032ce3894d6c3b8b4a8d9242ad6b91d9b900fa7"
 
 def require(condition, reason):
@@ -79,16 +79,17 @@ def prepare():
     size=apk.stat().st_size
     require(0<size<=256*1024*1024,"APK exceeds application limit")
     digest=hashlib.sha256(apk.read_bytes()).hexdigest()
-    data=dict(versionCode=code,versionName=name,minSdk=23,apkUrl=URL,sha256=digest,
+    data=dict(versionCode=code,versionName=name,minSdk=23,apkUrl=URL(name),sha256=digest,
               size=size,releaseNotes=notes,mandatory=False)
+    asset=ASSET(name)
     payload=(json.dumps(data,ensure_ascii=False,indent=2)+"\n").encode()
     require(len(payload)<=65536,"Manifest too large")
     out=args.out.resolve()
     out.mkdir(parents=True,exist_ok=True)
-    require(all(p.name in {ASSET,"latest.json"} and not p.is_symlink() for p in out.iterdir()),"Use a dedicated empty output directory")
-    if apk!=out/ASSET:
-        shutil.copyfile(apk,out/ASSET)
-    require(hashlib.sha256((out/ASSET).read_bytes()).hexdigest()==digest,"Copy failed")
+    require(all(p.name in {asset,"latest.json"} and not p.is_symlink() for p in out.iterdir()),"Use a dedicated empty output directory")
+    if apk!=out/asset:
+        shutil.copyfile(apk,out/asset)
+    require(hashlib.sha256((out/asset).read_bytes()).hexdigest()==digest,"Copy failed")
     (out/"latest.json").write_bytes(payload)
     print("TEST ONLY" if args.test_only else "Stable", name,code,size,digest)
 
