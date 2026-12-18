@@ -180,7 +180,7 @@ jobs:
           [[ -n "$validation" && "$validation" != null ]]
           ancestry=$(gh api "repos/$GITHUB_REPOSITORY/compare/$validation...$pr_head" --jq '.status')
           [[ "$ancestry" == ahead || "$validation" == "$pr_head" ]]
-          jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/video.yml/runs?branch=prepare-v052&per_page=20" --jq --arg sha "$validation" '[.workflow_runs[] | select(.conclusion=="success" and .head_sha==$sha)][0].id')
+          jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/video.yml/runs?branch=prepare-v052&per_page=20" --jq ".workflow_runs[] | select(.conclusion==\"success\" and .head_sha==\"$validation\") | .id" | head -n1)
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$jobs/jobs" --jq '[.jobs[] | select(.name=="verify" or .name=="smoke (23)" or .name=="smoke (25)") | select(.conclusion=="success")] | length == 3' | grep -Fx true
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
