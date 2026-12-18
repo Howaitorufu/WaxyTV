@@ -1,4 +1,3 @@
-- WaxyTV v0.5.1 privilégie Media3 / ExoPlayer avec repli automatique sur Android MediaPlayer.
-- Sur Android TV et Fire TV, SurfaceView et le choix d’un décodeur alternatif améliorent la compatibilité vidéo.
-- Si une piste vidéo ne produit aucune image pendant dix secondes de lecture active, le lecteur signale une erreur.
-- Choisissez le lecteur dans Réglages ou essayez l’autre lecteur après une erreur. Diagnostic indique le moteur, le décodeur disponible, le format et la résolution.
+- Nom affiché de l’application : WaxyTV.
+- APK versionné : WaxyTV v0.5.2.apk.
+- Contrôle de signature Android fiabilisé lors des mises à jour.
