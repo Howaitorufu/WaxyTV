@@ -7,7 +7,7 @@
 Le script local produit uniquement un APK de test dans dist/update. Le guide de stabilisation 0.4.0 est historique. La publication officielle passe par le workflow Stable.
 [Guide de stabilisation et de validation](STABILISATION.md)
 
-Depuis ce dossier, le build de référence Windows est `rtk proxy pwsh -File build-tv.ps1 -CleanBuild`. Sur une installation standard avec réseau, utiliser `gradlew.bat clean testPlatformDebugUnitTest assemblePlatformDebug -PlocalDesignStore=true -PdebugKeyFile=.gradle/debug.jks` avec la clé historique pour les mises à jour. La clé privée reste hors de l’archive.
+La variante officielle est media3Release. Exécuter `rtk proxy .\gradlew.bat :app:testMedia3ReleaseUnitTest :app:assembleMedia3Release -PlocalDesignStore=true`. Le script build-tv.ps1 concerne les anciens tests platform.
 
 La version apparaît en haut de Réglages. Ouvrir Profil → Modifier ou Réglages → Modifier le profil. Le renommage seul fonctionne hors ligne. Une nouvelle source doit fournir un catalogue valide avant enregistrement. Les favoris et la progression restent associés aux identifiants des contenus du profil.
 
@@ -78,7 +78,7 @@ Installer avec Android Studio ou avec le débogage USB ou réseau activé et aut
 
 ```powershell
 adb devices
-adb install -r app/build/outputs/apk/platform/debug/app-platform-debug.apk
+adb install -r app/build/outputs/apk/media3/debug/app-media3-debug.apk
 ```
 
 Les variantes partagent l’identifiant fr.waxy.iptv. Pour mettre à jour sans perdre les données, conserver la même clé de signature. Ne pas publier la clé de débogage.
@@ -97,7 +97,7 @@ Dans Paramètres, choisir le profil, ajouter une autre source, actualiser ou vid
 Le menu latéral devient horizontal sur les petits écrans tactiles. Utiliser les flèches et OK pour naviguer, Retour pour quitter le lecteur. Dans le direct, haut et bas parcourent les chaînes de la page active. OK réaffiche les commandes masquées. Les films et épisodes enregistrent périodiquement leur position. Les boutons du lecteur donnent accès aux sauts de 15 secondes, à la relance et aux formats d’image. Le lecteur se ferme quand l’activité passe en arrière-plan.
 
 - **platform** utilise MediaPlayer et SurfaceView. HLS, MPEG-TS, formats vidéo et audio dépendent de l’appareil. Le délai règle les requêtes de catalogue et l’attente initiale du lecteur. Le tampon interne dépend du système.
-- **media3** utilise ExoPlayer avec HLS, DASH, tampon réglable, choix de piste, sous-titres texte et qualité quand ils sont disponibles. Cette variante attend la validation de la compilation en ligne et sur matériel.
+- **media3** utilise ExoPlayer avec HLS, DASH, tampon réglable, choix de piste, sous-titres texte et qualité quand ils sont disponibles. En mode automatique, une erreur ou dix secondes de lecture active sans première image sur une piste vidéo déclenchent un essai avec Android MediaPlayer. Les deux moteurs utilisent SurfaceView.
 
 ## Organisation
 

@@ -1,6 +1,7 @@
 name: WaxyTV - Stable
 on:
   push:
+    branches: [video-0.5.1]
     tags: ['v*.*.*']
   workflow_dispatch:
 permissions:
@@ -14,6 +15,7 @@ jobs:
     if: >-
       github.repository == 'Howaitorufu/WaxyTV' &&
       (github.ref_type == 'tag' ||
+       (github.ref == 'refs/heads/video-0.5.1' && github.event.head_commit.message == 'Valider WaxyTV v0.5.1 sans publication') ||
        (github.ref == 'refs/heads/main' &&
         github.event_name == 'workflow_dispatch'))
     runs-on: ubuntu-latest
@@ -58,10 +60,12 @@ jobs:
         run: |
           set -euo pipefail
           bash gradlew --no-daemon clean :app:testMedia3ReleaseUnitTest :app:assembleMedia3Release -PlocalDesignStore=true
+          python3 -c "import glob,xml.etree.ElementTree as ET; counts=[int(ET.parse(f).getroot().get('tests')) for f in glob.glob('app/build/test-results/testMedia3ReleaseUnitTest/*.xml')]; assert counts; print('Tests JVM',sum(counts))"
           python3 tools/check_recent.py
           python3 tools/check_publish.py
           python3 tools/check_migration.py app/build/generated/source/kapt/media3Release/fr/waxy/database/Cache_Impl.java
           apk=app/build/outputs/apk/media3/release/app-media3-release-unsigned.apk
+          python3 tools/verify_apk.py "$apk" "$TOOLS/aapt"
           "$TOOLS/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest.txt"
           grep -Fx "sdkVersion:'23'" "$RUNNER_TEMP/manifest.txt"
           "$TOOLS/zipalign" -f 4 "$apk" "$RUNNER_TEMP/aligned.apk"
@@ -107,6 +111,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pages"
           cp dist/update/latest.json "$RUNNER_TEMP/pages/latest.json"
       - name: Publish stable GitHub Release
+        if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -126,10 +131,12 @@ jobs:
           cmp "$asset" "$RUNNER_TEMP/published.apk"
           test "$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" = "$tag"
       - name: Stage only latest.json for Pages
+        if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v4
         with:
           path: ${{ runner.temp }}/pages
   pages:
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
     needs: release
     runs-on: ubuntu-latest
     permissions:

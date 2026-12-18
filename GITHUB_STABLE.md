@@ -66,10 +66,10 @@ rtk git diff --cached --check
 Après examen et configuration des secrets, publier le commit puis le tag.
 
 ```powershell
-rtk git commit -m "WaxyTV v0.5.0"
+rtk git commit -m "WaxyTV v0.5.1"
 rtk git push -u origin main
-rtk git tag -a v0.5.0 -m "WaxyTV v0.5.0"
-rtk git push origin v0.5.0
+rtk git tag -a v0.5.1 -m "WaxyTV v0.5.1"
+rtk git push origin v0.5.1
 ```
 
 Dans Actions, suivre **WaxyTV - Stable**. Le job release exécute les tests JVM release, compile le projet media3Release avec stockage local, valide le minimum API 23, aligne et signe l’APK. Le script tools/prepare_update.py extrait les versions avec aapt, vérifie le certificat avec apksigner, calcule taille et SHA-256 et écrit les deux fichiers publics. Le tag doit correspondre à versionName. La dernière Release sert de garde contre une diminution du versionCode.
@@ -78,9 +78,9 @@ La Release contient le fichier fixe **WaxyTV-latest.apk**. GitHub ajoute aussi s
 
 ## 5. Versions suivantes
 
-1. Dans app/build.gradle, augmenter impérativement versionCode et mettre à jour versionName. Exemple suivant, 12 et 0.5.1. Garder minSdk 23.
+1. Dans app/build.gradle, augmenter impérativement versionCode et mettre à jour versionName. Exemple suivant, 13 et 0.5.2. Garder minSdk 23.
 2. Remplacer les lignes de RELEASE_NOTES.md. Chaque nouveauté tient sur une ligne commençant par un tiret et une espace. La même source alimente GitHub, le JSON et la fenêtre Android.
-3. Tester et pousser le commit. Créer le tag correspondant, par exemple v0.5.1, puis le pousser. Le workflow réutilise le nom d’asset fixe.
+3. Tester et pousser le commit. Créer le tag correspondant, par exemple v0.5.2, puis le pousser. Le workflow réutilise le nom d’asset fixe.
 4. Vérifier en navigation privée que le manifeste et l’APK sont publics. Comparer le SHA-256 du téléchargement au champ sha256. Contrôler que l’empreinte de signature est toujours WAXY_CERT_SHA256.
 5. Tester depuis une version officielle antérieure. La 0.4.0 ne possède pas encore le système de mise à jour. Pour tester intégralement le premier passage automatique, installer la première Release officielle puis publier une version de code supérieur avec la même clé.
 
@@ -91,7 +91,7 @@ Sur le poste de création, le script build-tv.ps1 -CleanBuild vérifie le build 
 Pour préparer localement une publication déjà signée, renseigner la variable publique WAXY_CERT_SHA256 et utiliser Python 3 avec les Android Build Tools. Utiliser un dossier de sortie distinct des fichiers de test.
 
 ```powershell
-rtk proxy python tools/prepare_update.py chemin/vers/release-signee.apk --tools "$env:LOCALAPPDATA/Android/Sdk/build-tools/36.0.0" --tag v0.5.0 --out dist/update
+rtk proxy python tools/prepare_update.py chemin/vers/release-signee.apk --tools "$env:LOCALAPPDATA/Android/Sdk/build-tools/36.0.0" --tag v0.5.1 --out dist/update
 ```
 
 ## Références officielles

@@ -9,7 +9,7 @@ root = Path(__file__).resolve().parents[1]
 src = (root / "app/src/main/java/fr/waxy/database/Cache.kt").read_text(encoding="utf-8")
 generated = Path(sys.argv[1]) if len(sys.argv)>1 else root / "app/build/verified/generated/source/kapt/platformDebug/fr/waxy/database/Cache_Impl.java"
 new = generated.read_text(encoding="utf-8")
-tables = re.findall(r'db.execSQL\("(CREATE TABLE IF NOT EXISTS `[^"]+)"\)', new)
+tables = re.findall(r'"(CREATE TABLE IF NOT EXISTS `[^"]+)"', new)
 assert len(tables) == 4
 for sql in tables:
     db.execute(re.sub(r"`added`.*?PRIMARY KEY", "PRIMARY KEY", re.sub(r"`guideUpdated`.*?, ", "", sql)))

@@ -26,3 +26,34 @@ jobs:
           python3 tools/check_migration.py app/build/generated/source/kapt/media3Release/fr/waxy/database/Cache_Impl.java
           python3 tools/check_publish.py
           python3 tools/check_recent.py
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [23, 25]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          bash gradlew --no-daemon :app:assembleMedia3Debug -PlocalDesignStore=true
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86
+          target: default
+          script: |
+            adb install app/build/outputs/apk/media3/debug/app-media3-debug.apk
+            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p fr.waxy.iptv
+            sleep 7
+            adb shell dumpsys activity activities | grep mResumedActivity | grep fr.waxy.iptv
