@@ -1,3 +1,4 @@
-- Vérification automatique des mises à jour Waxy IPTV et contrôle manuel dans les réglages.
-- Possibilité de reporter une proposition ou d’ignorer uniquement la version affichée.
-- Téléchargement avec progression, annulation et vérification de l’APK avant installation.
+- WaxyTV v0.5.1 privilégie Media3 / ExoPlayer avec repli automatique sur Android MediaPlayer.
+- Sur Android TV et Fire TV, SurfaceView et le choix d’un décodeur alternatif améliorent la compatibilité vidéo.
+- Si une piste vidéo ne produit aucune image pendant dix secondes de lecture active, le lecteur signale une erreur.
+- Choisissez le lecteur dans Réglages ou essayez l’autre lecteur après une erreur. Diagnostic indique le moteur, le décodeur disponible, le format et la résolution.

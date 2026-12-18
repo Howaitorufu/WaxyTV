@@ -1,11 +1,11 @@
-# Publier Waxy IPTV sur le canal Stable
+# Publier WaxyTV sur le canal Stable
 
 Travailler à la racine du dépôt Howaitorufu/WaxyTV sur main. Consulter [les consignes](AGENTS.md) avant chaque publication.
 
 - [Dépôt public prévu](https://github.com/Howaitorufu/WaxyTV)
 - [Manifeste Stable](https://howaitorufu.github.io/WaxyTV/latest.json)
-- [APK de la dernière Release](https://github.com/Howaitorufu/WaxyTV/releases/latest/download/Waxy-IPTV-latest.apk)
-- [Workflow Waxy IPTV - Stable](.github/workflows/stable.yml)
+- [APK de la dernière Release](https://github.com/Howaitorufu/WaxyTV/releases/latest/download/WaxyTV-latest.apk)
+- [Workflow WaxyTV - Stable](.github/workflows/stable.yml)
 
 ## 1. Créer le dépôt et protéger la signature
 
@@ -26,7 +26,7 @@ $vault = Join-Path $HOME 'WaxySigning'
 New-Item -ItemType Directory -Force -Path $vault | Out-Null
 $key = Join-Path $vault 'waxy-release.p12'
 if (Test-Path -LiteralPath $key) { throw 'Clé déjà présente. Ne pas la remplacer.' }
-rtk proxy keytool -genkeypair -storetype PKCS12 -keystore $key -alias waxy-release -keyalg RSA -keysize 4096 -validity 12000 -dname "CN=Waxy IPTV"
+rtk proxy keytool -genkeypair -storetype PKCS12 -keystore $key -alias waxy-release -keyalg RSA -keysize 4096 -validity 12000 -dname "CN=WaxyTV"
 rtk proxy keytool -list -v -keystore $key -alias waxy-release
 ```
 
@@ -66,15 +66,15 @@ rtk git diff --cached --check
 Après examen et configuration des secrets, publier le commit puis le tag.
 
 ```powershell
-rtk git commit -m "Waxy IPTV 0.5.0"
+rtk git commit -m "WaxyTV v0.5.0"
 rtk git push -u origin main
-rtk git tag -a v0.5.0 -m "Waxy IPTV 0.5.0"
+rtk git tag -a v0.5.0 -m "WaxyTV v0.5.0"
 rtk git push origin v0.5.0
 ```
 
-Dans Actions, suivre **Waxy IPTV - Stable**. Le job release exécute les tests JVM release, compile le projet platform avec stockage local, valide le minimum API 23, aligne et signe l’APK. Le script tools/prepare_update.py extrait les versions avec aapt, vérifie le certificat avec apksigner, calcule taille et SHA-256 et écrit les deux fichiers publics. Le tag doit correspondre à versionName. La dernière Release sert de garde contre une diminution du versionCode.
+Dans Actions, suivre **WaxyTV - Stable**. Le job release exécute les tests JVM release, compile le projet media3Release avec stockage local, valide le minimum API 23, aligne et signe l’APK. Le script tools/prepare_update.py extrait les versions avec aapt, vérifie le certificat avec apksigner, calcule taille et SHA-256 et écrit les deux fichiers publics. Le tag doit correspondre à versionName. La dernière Release sert de garde contre une diminution du versionCode.
 
-La Release contient le fichier fixe **Waxy-IPTV-latest.apk**. GitHub ajoute aussi ses archives automatiques de sources pour le tag. Le job pages ne reçoit que le manifeste. Pour préserver chaque téléchargement, publier un nouveau tag pour modifier l’APK. Pendant la propagation de Pages, un décalage entre les deux fichiers provoquera un rejet par les contrôles d’intégrité. Refaire une vérification une fois les deux ressources disponibles.
+La Release contient le fichier fixe **WaxyTV-latest.apk**. GitHub ajoute aussi ses archives automatiques de sources pour le tag. Le job pages ne reçoit que le manifeste. Pour préserver chaque téléchargement, publier un nouveau tag pour modifier l’APK. Pendant la propagation de Pages, un décalage entre les deux fichiers provoquera un rejet par les contrôles d’intégrité. Refaire une vérification une fois les deux ressources disponibles.
 
 ## 5. Versions suivantes
 

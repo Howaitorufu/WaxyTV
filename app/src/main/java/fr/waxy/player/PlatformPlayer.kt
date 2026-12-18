@@ -3,7 +3,7 @@ package fr.waxy.player
 import android.media.MediaPlayer
 import android.media.MediaPlayer.TrackInfo.*
 import android.view.*
-import android.graphics.SurfaceTexture
+
 
 class PlatformPlayer:PlayerEngine {
  private val player=MediaPlayer()
@@ -39,35 +39,26 @@ class PlatformPlayer:PlayerEngine {
  override var frames=0L
  private var prepared=false
  private var released=false
- private var texture:TextureView?=null
+ private var holder:SurfaceHolder?=null
+ private var callback:SurfaceHolder.Callback?=null
+ override val expectsVideo get()=prepared && (player.videoWidth>0 ||
+  runCatching{player.trackInfo.any{it.trackType==MEDIA_TRACK_TYPE_VIDEO}}.getOrDefault(false))
  private var failure:()->Unit={}
  private fun guard(action:()->Unit){
   if(released)return
   try {action()}catch(_:RuntimeException){prepared=false;failure()}
  }
- private var surface:Surface?=null
+
  override val position get()=if(prepared) player.currentPosition.toLong() else 0L
  override val duration get()=if(prepared) player.duration.toLong() else 0L
  override val running get()=prepared && player.isPlaying
  override val info get()=if(prepared)"${player.videoWidth} × ${player.videoHeight} · Android" else ""
- override fun start(view:TextureView,url:String,at:Long,timeout:Int,buffer:Int,ready:()->Unit,end:()->Unit,error:()->Unit){
-  texture=view
+ override fun start(view:SurfaceView,url:String,at:Long,timeout:Int,buffer:Int,ready:()->Unit,end:()->Unit,error:()->Unit){
   failure=error
-  fun attach(t:SurfaceTexture)=guard{
-   surface?.release()
-   surface=Surface(t)
-   player.setSurface(surface)
-  }
-  view.surfaceTextureListener=object:TextureView.SurfaceTextureListener {
-   override fun onSurfaceTextureAvailable(t:SurfaceTexture,w:Int,h:Int)=attach(t)
-   override fun onSurfaceTextureDestroyed(t:SurfaceTexture):Boolean {surface?.release();surface=null;return true}
-   override fun onSurfaceTextureUpdated(t:SurfaceTexture){frames++}
-   override fun onSurfaceTextureSizeChanged(t:SurfaceTexture,w:Int,h:Int){}
-  }
-  view.surfaceTexture?.let{attach(it)}
   player.setOnErrorListener {_,what,extra->errorCode="ANDROID_${what}_$extra";prepared=false;error();true}
   player.setOnCompletionListener {end()}
   player.setOnInfoListener {_,what,_->
+   if(what==MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START)frames++
    if(what==MediaPlayer.MEDIA_INFO_METADATA_UPDATE || what==MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START)preferFrench()
    false
   }
@@ -81,8 +72,23 @@ class PlatformPlayer:PlayerEngine {
    ready()
    }
   }
-  player.setDataSource(url)
-  player.prepareAsync()
+  var started=false
+  val listener=object:SurfaceHolder.Callback {
+   override fun surfaceCreated(h:SurfaceHolder)=guard{
+    player.setDisplay(h)
+    if(!started){
+     started=true
+     player.setDataSource(url)
+     player.prepareAsync()
+    }
+   }
+   override fun surfaceDestroyed(h:SurfaceHolder)=guard{player.setDisplay(null)}
+   override fun surfaceChanged(h:SurfaceHolder,format:Int,width:Int,height:Int)=Unit
+  }
+  holder=view.holder
+  callback=listener
+  view.holder.addCallback(listener)
+  if(view.holder.surface.isValid)listener.surfaceCreated(view.holder)
  }
  override fun toggle()=guard{if(prepared){if(running)player.pause() else player.start()}}
  override fun seek(ms:Long)=guard{if(duration>0){
@@ -98,14 +104,14 @@ class PlatformPlayer:PlayerEngine {
   handler.removeCallbacks(retryAudio)
   player.setOnInfoListener(null)
   prepared=false
-  texture?.surfaceTextureListener=null
-  texture=null
+  callback?.let{holder?.removeCallback(it)}
+  holder=null
+  callback=null
   player.setOnPreparedListener(null)
   player.setOnErrorListener(null)
   player.setOnCompletionListener(null)
   player.release()
-  surface?.release()
-  surface=null
+
  }
 }
 

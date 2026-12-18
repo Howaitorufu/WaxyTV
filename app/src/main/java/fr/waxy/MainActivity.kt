@@ -21,7 +21,7 @@ class MainActivity:ComponentActivity(){
   if(last==null)startUi() else {
    local.edit().remove("last").apply()
    android.app.AlertDialog.Builder(this)
-    .setTitle("Waxy IPTV s’est arrêté")
+    .setTitle("WaxyTV s’est arrêté")
     .setMessage("Diagnostic local sans identifiants. Vous pouvez photographier ce code pour signaler le problème.\n\n"+last)
     .setPositiveButton("Continuer"){_,_->startUi()}
     .setNegativeButton("Fermer"){_,_->finish()}

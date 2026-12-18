@@ -17,6 +17,7 @@ android {
   targetSdk 34
   versionCode 12
   versionName '0.5.1'
+  resValue 'string', 'app_name', "WaxyTV v${versionName}"
   def channel = rootProject.file("stable-channel.txt").text.trim()
   if(channel && !(channel ==~ /https:\/\/[a-zA-Z0-9.\-:]+\/[a-zA-Z0-9_~.\-\/]+/)) throw new GradleException("URL Stable invalide")
   buildConfigField 'String','UPDATE_MANIFEST_URL','"' + channel + '"' 
@@ -39,8 +40,8 @@ dependencies {
  implementation 'androidx.activity:activity-compose:1.8.1'
  implementation 'androidx.compose.material3:material3:1.1.2'
  implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.6.2'
- implementation 'androidx.room:room-ktx:2.6.1'
- kapt 'androidx.room:room-compiler:2.6.1'
+ implementation 'androidx.room:room-ktx:2.8.4'
+ kapt 'androidx.room:room-compiler:2.8.4'
  implementation 'com.squareup.okhttp3:okhttp:4.12.0'
  implementation 'com.google.code.gson:gson:2.10'
  implementation 'io.coil-kt:coil-compose:2.5.0'

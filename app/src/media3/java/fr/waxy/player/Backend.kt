@@ -1,20 +1,24 @@
 package fr.waxy.player
 
-import android.view.TextureView
+import android.view.SurfaceView
 import androidx.media3.common.*
 import androidx.media3.common.text.CueGroup
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.*
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 
 @androidx.media3.common.util.UnstableApi
 class Backend:PlayerEngine {
  private var player:ExoPlayer?=null
+ override var decoder="—"
+ override var frames=0L
+ override val expectsVideo get()=player?.let{it.videoFormat!=null || it.currentTracks.groups.any{g->g.type==C.TRACK_TYPE_VIDEO}}==true
  override var errorCode="EXO_ERROR"
  override fun streams():Streams {
   val ex=player ?: return Streams()
   fun count(type:Int)=ex.currentTracks.groups.filter{it.type==type}.sumOf{it.length}
-  return Streams(ex.videoFormat?.sampleMimeType ?: "—",ex.audioFormat?.sampleMimeType ?: "—",
+  return Streams(safeMime(ex.videoFormat?.sampleMimeType),safeMime(ex.audioFormat?.sampleMimeType),
    count(C.TRACK_TYPE_AUDIO),count(C.TRACK_TYPE_TEXT))
  }
  override val position get()=player?.currentPosition ?: 0L
@@ -22,21 +26,29 @@ class Backend:PlayerEngine {
  override val running get()=player?.isPlaying==true
  override val info get()=player?.videoSize?.let{"${it.width} × ${it.height} · Media3"}.orEmpty()
  override var caption=""
- override fun start(view:TextureView,url:String,at:Long,timeout:Int,buffer:Int,ready:()->Unit,end:()->Unit,error:()->Unit){
+ override fun start(view:SurfaceView,url:String,at:Long,timeout:Int,buffer:Int,ready:()->Unit,end:()->Unit,error:()->Unit){
   val source=DefaultHttpDataSource.Factory().setConnectTimeoutMs(timeout*1000).setReadTimeoutMs(timeout*1000)
   val load=DefaultLoadControl.Builder().setBufferDurationsMs(buffer*1000,50000,750,1500).build()
-  val ex=ExoPlayer.Builder(view.context).setMediaSourceFactory(DefaultMediaSourceFactory(source)).setLoadControl(load).build()
+  val renderers=DefaultRenderersFactory(view.context).setEnableDecoderFallback(true)
+  val ex=ExoPlayer.Builder(view.context,renderers).setMediaSourceFactory(DefaultMediaSourceFactory(source)).setLoadControl(load).build()
   player=ex
   ex.trackSelectionParameters=ex.trackSelectionParameters.buildUpon()
    .setPreferredAudioLanguages("fr-FR","fr","fra","fre","fr-CA").build()
-  ex.setVideoTextureView(view)
+  ex.setVideoSurfaceView(view)
+  ex.addAnalyticsListener(object:AnalyticsListener {
+   override fun onVideoDecoderInitialized(eventTime:AnalyticsListener.EventTime,decoderName:String,initializedTimestampMs:Long,initializationDurationMs:Long){
+    decoder=safeDecoder(decoderName)
+    android.util.Log.i("WaxyTV.Video","Décodeur vidéo · $decoder")
+   }
+  })
   ex.addListener(object:Player.Listener {
+   override fun onRenderedFirstFrame(){frames++}
    override fun onPlaybackStateChanged(state:Int){
     if(state==Player.STATE_READY)ready()
     if(state==Player.STATE_ENDED)end()
    }
    override fun onCues(cueGroup:CueGroup){caption=cueGroup.cues.mapNotNull{it.text}.joinToString("\n")}
-   override fun onPlayerError(e:PlaybackException){errorCode="EXO_${e.errorCode}";error()}
+   override fun onPlayerError(e:PlaybackException){errorCode=e.errorCodeName;error()}
   })
   if(at>0)ex.setMediaItem(MediaItem.fromUri(url),at) else ex.setMediaItem(MediaItem.fromUri(url))
   ex.prepare()

@@ -24,4 +24,25 @@ class HealthTest {
   assertNull(w.check(30500,true,false,10))
   assertEquals("STALLED",w.check(43000,true,false,10))
  }
+ @Test fun missingVideoDespiteAudioProgress(){
+  val guard=FirstFrameGuard()
+  assertFalse(guard.expired(0,true,true,false))
+  assertFalse(guard.expired(9999,true,true,false))
+  assertTrue(guard.expired(10000,true,true,false))
+  assertFalse(guard.expired(10001,true,true,true))
+ }
+ @Test fun pauseBufferingAndAudioOnlyDoNotTriggerFallback(){
+  val guard=FirstFrameGuard()
+  assertFalse(guard.expired(0,true,true,false))
+  assertFalse(guard.expired(20000,false,true,false))
+  assertFalse(guard.expired(30000,true,true,false))
+  assertFalse(guard.expired(50000,true,false,false))
+  assertFalse(guard.expired(60000,true,true,true))
+ }
+ @Test fun diagnosticMetadataIsFiltered(){
+  assertEquals("—",safeDecoder("https://example.invalid/path"))
+  assertEquals("—",safeMime("video/avc?token=test"))
+  assertEquals("OMX.vendor.h264",safeDecoder("OMX.vendor.h264"))
+  assertEquals("video/avc",safeMime("video/avc"))
+ }
 }

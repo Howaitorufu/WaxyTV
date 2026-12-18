@@ -5,10 +5,10 @@ import zipfile
 
 root = Path(__file__).resolve().parents[1]
 version = re.search(r"versionName\s+'(\d+\.\d+\.\d+)'", (root / "app/build.gradle").read_text(encoding="utf8"))[1]
-out = root / "dist" / f"Waxy-IPTV-{version}-GitHub.zip"
+out = root / "dist" / f"WaxyTV-{version}-GitHub.zip"
 out.parent.mkdir(exist_ok=True)
 fixed = [
-    ".github/workflows/stable.yml", ".gitattributes", ".gitignore",
+    ".github/workflows/stable.yml", ".github/workflows/video.yml", ".gitattributes", ".gitignore",
     "AGENTS.md", "GITHUB_STABLE.md", "README.md", "RELEASE_NOTES.md",
     "STABILISATION.md", "stable-channel.txt", "gradlew", "gradlew.bat",
     "build-tv.ps1", "app/build.gradle", "gradle.properties",

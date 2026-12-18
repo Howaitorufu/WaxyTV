@@ -75,7 +75,7 @@ class Updates(private val app:Application):AndroidViewModel(app){
    available=release
    prompt=silent && !manualOpen
    if(release.minSdk>Build.VERSION.SDK_INT)message="Cette version nécessite Android API ${release.minSdk}."
-  }else if(!silent)message="Waxy IPTV est à jour."
+  }else if(!silent)message="WaxyTV est à jour."
  }
  fun decide(action:Decision){
   if(busy){cancel();prompt=false}
@@ -225,7 +225,7 @@ class Updates(private val app:Application):AndroidViewModel(app){
   try {
    permission=perSource(Build.VERSION.SDK_INT) && needsPermission(app)
    if(permission){
-    message="Autorisez Waxy IPTV à installer cette mise à jour dans les paramètres Android."
+    message="Autorisez WaxyTV à installer cette mise à jour dans les paramètres Android."
     if(openSettings)authorize()
     return
    }
@@ -240,7 +240,7 @@ class Updates(private val app:Application):AndroidViewModel(app){
   }
  }
  fun authorize(){
-  if(permission)try{openPermission(app)}catch(_:Exception){message="Ouvrez les paramètres Android des sources inconnues pour autoriser Waxy IPTV."}
+  if(permission)try{openPermission(app)}catch(_:Exception){message="Ouvrez les paramètres Android des sources inconnues pour autoriser WaxyTV."}
  }
  override fun onCleared(){request?.cancel();ready?.delete();super.onCleared()}
 }

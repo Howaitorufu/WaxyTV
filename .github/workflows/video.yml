@@ -15,10 +15,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
       - uses: android-actions/setup-android@v4
         with:
           packages: 'platforms;android-36 build-tools;35.0.0'
-      - run: bash gradlew --no-daemon :app:testMedia3ReleaseUnitTest :app:assembleMedia3Release -PlocalDesignStore=true --console=plain
+      - run: bash gradlew --no-daemon :app:testMedia3ReleaseUnitTest :app:assembleMedia3Release -PlocalDesignStore=true --console=plain --stacktrace
       - run: |
           apk=app/build/outputs/apk/media3/release/app-media3-release-unsigned.apk
           python3 tools/verify_apk.py "$apk" "$ANDROID_HOME/build-tools/35.0.0/aapt"

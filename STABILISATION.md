@@ -1,4 +1,4 @@
-# Waxy IPTV 0.4.0 · Guide de validation
+# WaxyTV v0.4.0 · Guide de validation
 
 ## Construction de référence
 
@@ -10,7 +10,7 @@ Depuis le répertoire dist de cette machine, utiliser PowerShell 7 et Python 3.
 rtk proxy pwsh -File build-tv.ps1 -CleanBuild
 ```
 
-Le script exploite le cache Gradle 8.2, le JDK 17 local, le SDK 34 et les outils de vérification 36.0.0. Il vérifie la clé de débogage historique et crée Waxy-IPTV-0.4.0-universal.apk dans dist après les contrôles. Une clé de production différente ne permettrait pas de mettre à jour directement cette installation de test.
+Le script exploite le cache Gradle 8.2, le JDK 17 local, le SDK 34 et les outils de vérification 36.0.0. Il vérifie la clé de débogage historique et crée WaxyTV-0.4.0-universal.apk dans dist après les contrôles. Une clé de production différente ne permettrait pas de mettre à jour directement cette installation de test.
 
 Le build standard connecté depuis la racine utilise le wrapper du projet.
 

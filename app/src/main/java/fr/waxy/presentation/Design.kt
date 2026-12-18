@@ -53,7 +53,7 @@ val accent @Composable get()=MaterialTheme.colorScheme.primary
    for(i in 0..2)drawLine(icon,androidx.compose.ui.geometry.Offset((5+i*9)*u,23*u),
     androidx.compose.ui.geometry.Offset((10+i*9)*u,(if(i==1)5 else 10)*u),5*u,StrokeCap.Round)
   }
-  Text(" WAXY",fontSize=19.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp)
+  Text(" WaxyTV",fontSize=19.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp)
  }
 }
 

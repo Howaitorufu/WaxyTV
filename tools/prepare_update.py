@@ -10,7 +10,7 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSET = "Waxy-IPTV-latest.apk"
+ASSET = "WaxyTV-latest.apk"
 URL = "https://github.com/Howaitorufu/WaxyTV/releases/latest/download/" + ASSET
 TEST_CERT = "b0acb86e02ea9beeedd3f4c4e032ce3894d6c3b8b4a8d9242ad6b91d9b900fa7"
 

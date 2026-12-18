@@ -104,7 +104,7 @@ fun verifyHash(expected:String,actual:String){
 data class Identity(val packageName:String,val code:Long,val certificates:Set<String>)
 fun verifyIdentity(installed:Identity,archive:Identity,announced:Int){
  if(installed.packageName!=PACKAGE_ID || archive.packageName!=PACKAGE_ID)
-  throw UpdateFailure("Cet APK n’appartient pas à Waxy IPTV.")
+  throw UpdateFailure("Cet APK n’appartient pas à WaxyTV.")
  if(archive.code<=installed.code || archive.code!=announced.toLong())
   throw UpdateFailure("Version APK incorrecte ou déjà installée.")
  if(installed.certificates.isEmpty() || installed.certificates!=archive.certificates)

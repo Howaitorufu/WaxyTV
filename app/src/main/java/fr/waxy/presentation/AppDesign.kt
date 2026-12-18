@@ -16,7 +16,7 @@ data class DesignSpec(
  val font:FontFamily=FontFamily.SansSerif
 )
 enum class AppDesign(val label:String,val description:String,val spec:DesignSpec){
- WaxyPremium("Waxy Premium","Bandeau, carrousels et halo violet",
+ WaxyPremium("WaxyTV Premium","Bandeau, carrousels et halo violet",
   DesignSpec(Color(0xff090b14),Color(0xff151827),Color(0xff7544e9),Color(0xffc7adff),Navigation.Rail,Hero.Banner,152,262,16,6,120,1.035f,1f)),
  ZenStyle("Zen Style","Grandes cartes, menu ouvert et lecture aérée",
   DesignSpec(Color(0xff09131f),Color(0xff162638),Color(0xff275dbb),Color(0xff9edbff),Navigation.Open,Hero.Shelf,196,344,26,10,160,1.045f,1.06f)),

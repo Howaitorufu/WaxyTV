@@ -1,4 +1,4 @@
-# Consignes Waxy IPTV
+# Consignes WaxyTV
 
 Travailler à la racine du projet Android. Le dépôt officiel est [Howaitorufu/WaxyTV](https://github.com/Howaitorufu/WaxyTV), branche `main`. Sur le poste Windows de développement, préfixer les commandes par `rtk` ou `rtk proxy`.
 
@@ -16,5 +16,5 @@ Travailler à la racine du projet Android. Le dépôt officiel est [Howaitorufu/
 3. Actualiser le README et remplacer le contenu de `RELEASE_NOTES.md` par les changements de cette version en français, avec une puce Markdown par ligne. Tester la compilation, les migrations, la lecture et la mise à jour depuis la stable précédente.
 4. Suivre [le guide de publication](GITHUB_STABLE.md). Envoyer le commit vérifié sur `main`, puis créer et pousser le tag `vX.Y.Z` sur ce commit. Surveiller les tâches de signature, de publication et de déploiement Pages.
 5. **Chaque version doit avoir sa propre Release publique avec un APK signé téléchargeable.** Conserver toutes les versions antérieures et leurs fichiers. Utiliser toujours le même certificat de production. Une correction après publication reçoit un nouveau numéro.
-6. Télécharger depuis `https://github.com/Howaitorufu/WaxyTV/releases/download/vX.Y.Z/Waxy-IPTV-latest.apk` en remplaçant le tag. Vérifier aussi [le lien de la dernière version](https://github.com/Howaitorufu/WaxyTV/releases/latest/download/Waxy-IPTV-latest.apk) et [latest.json](https://howaitorufu.github.io/WaxyTV/latest.json). Comparer version, code, signature, taille et SHA-256. Vérifier que la version précédente reste disponible.
+6. Télécharger depuis `https://github.com/Howaitorufu/WaxyTV/releases/download/vX.Y.Z/WaxyTV-latest.apk` en remplaçant le tag. Vérifier aussi [le lien de la dernière version](https://github.com/Howaitorufu/WaxyTV/releases/latest/download/WaxyTV-latest.apk) et [latest.json](https://howaitorufu.github.io/WaxyTV/latest.json). Comparer version, code, signature, taille et SHA-256. Vérifier que la version précédente reste disponible.
 7. Donner le lien permanent de la Release et celui de son APK. Si une étape échoue, préciser ce qui manque. Ne déclarer la publication terminée qu’après vérification du téléchargement et du canal de mise à jour.

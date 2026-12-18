@@ -1,6 +1,6 @@
 package fr.waxy.player
 
-import android.view.TextureView
+import android.view.SurfaceView
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
@@ -54,6 +54,14 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
  var attempt by remember{mutableIntStateOf(0)}
  var generation by remember{mutableIntStateOf(0)}
  var motor by remember{mutableStateOf(vm.options.motor.resolve(hasMedia3))}
+ var automatic by remember{mutableStateOf(vm.options.motor==Motor.AUTO)}
+ var previousError by remember{mutableStateOf("—")}
+ fun switchMotor(){
+  automatic=false
+  motor=if(motor==Motor.EXO)Motor.ANDROID else Motor.EXO
+  attempt=0
+  generation++
+ }
  var mode by remember{mutableStateOf("Fit")}
  var controls by remember{mutableStateOf(true)}
  var interaction by remember{mutableIntStateOf(0)}
@@ -63,16 +71,19 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
   if(engine==null){
    LaunchedEffect(Unit){
     vm.record(Report(motor=motor.label,state="Erreur",error="INIT_FAILED"))
-    retryDelay(attempt)?.let{delay(it);attempt++;generation++}
+    previousError="INIT_FAILED"
+    if(automatic && motor==Motor.EXO)switchMotor()
+    else retryDelay(attempt)?.let{delay(it);attempt++;generation++}
    }
    Box(Modifier.fillMaxSize().background(Color.Black),contentAlignment=Alignment.Center){
     Column{
      Action("Réessayer"){attempt=0;generation++}
+     if(hasMedia3)Action("Essayer l’autre lecteur"){switchMotor()}
      Action("Lecteur indisponible · Fermer"){vm.playing=null}
     }
    }
   } else {
-  val texture=remember{TextureView(context)}
+  val surface=remember{SurfaceView(context)}
   var ready by remember{mutableStateOf(false)}
   var failed by remember{mutableStateOf(false)}
   var ended by remember{mutableStateOf(false)}
@@ -85,7 +96,8 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
   val start=remember{android.os.SystemClock.elapsedRealtime()}
   fun fail(code:String){
    if(!failed && !ended){
-    vm.record(vm.report.copy(state="Erreur",error=code))
+    previousError=code
+    vm.record(vm.report.copy(state="Erreur",error=code,decoder=engine.decoder))
     failed=true
    }
   }
@@ -114,15 +126,16 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
   LaunchedEffect(engine){
    try {
     val url=withContext(Dispatchers.IO){vm.vault.open(item.url)}
-    val motorName=if(engine is PlatformPlayer)"MediaPlayer" else "Media3"
-    vm.record(Report(motor=motorName,type=redactUrl(url),state="Préparation",error=vm.report.error))
+    val motorName=if(engine is PlatformPlayer)Motor.ANDROID.label else Motor.EXO.label
+    vm.record(Report(motor=motorName,type=redactUrl(url),state="Préparation",error=previousError))
     val watchdog=Watchdog(start,vm.options.timeout*1000L)
-    engine.start(texture,url,resume,vm.options.timeout,vm.options.buffer,{
+    val firstFrame=FirstFrameGuard()
+    engine.start(surface,url,resume,vm.options.timeout,vm.options.buffer,{
      if(!failed && !ready){
       ready=true
       vm.record(vm.report.copy(state="Prêt",delayMs=android.os.SystemClock.elapsedRealtime()-start))
      }
-    },{if(live)fail("LIVE_ENDED") else if(!failed)ended=true},{fail(engine.errorCode)})
+    },{if(live)fail("LIVE_ENDED") else if(engine.frames==0L && engine.expectsVideo)fail("NO_VIDEO_FRAME") else if(!failed)ended=true},{fail(engine.errorCode)})
     var ticks=0
     while(!failed&&!ended){
      delay(500)
@@ -133,9 +146,13 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
       info=engine.info
       caption=engine.caption
       running=engine.running
+      if(firstFrame.expired(android.os.SystemClock.elapsedRealtime(),
+        running && !paused && surface.holder.surface.isValid,
+        engine.frames==0L && engine.expectsVideo,engine.frames>0L))fail("NO_VIDEO_FRAME")
+      if(failed)break
       if(ticks%10==0)save()
       if(ticks==1 || ticks%6==0 || vm.report.state=="Prêt"){
-       val snapshot=vm.report.copy(resolution=info.substringBefore(" ·"),streams=runCatching{engine.streams()}.getOrDefault(Streams()),
+       val snapshot=vm.report.copy(decoder=engine.decoder,resolution=info.substringBefore(" ·"),streams=runCatching{engine.streams()}.getOrDefault(Streams()),
         state=if(paused)"Pause" else if(running)"Lecture" else "Chargement")
        if(vm.report!=snapshot)vm.record(snapshot)
       }
@@ -151,7 +168,10 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
   LaunchedEffect(failed,ended){
    if(failed||ended)controls=true
    if(ended)vm.record(vm.report.copy(state="Terminé"))
-   if(failed && !ready && engine !is PlatformPlayer && vm.options.motor==Motor.AUTO){motor=Motor.ANDROID;restart()}
+   if(failed && engine !is PlatformPlayer && automatic){
+    resume=if(live)0 else pos
+    switchMotor()
+   }
    else if(failed)retryDelay(attempt)?.let{delay(it);attempt++;restart()}
   }
   LaunchedEffect(controls,ready,failed,ended,interaction,running){
@@ -172,7 +192,10 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
     "4:3"->4f/3
     else->info.substringBefore(" ").toFloatOrNull()?.let {w->info.substringAfter("× ").substringBefore(" ").toFloatOrNull()?.let{h->if(w>0&&h>0)w/h else null}} ?: (16f/9)
    }
-   AndroidView({texture},if(mode=="Fill")Modifier.fillMaxSize() else Modifier.aspectRatio(ratio).then(if(mode=="Zoom")Modifier.zoom() else Modifier))
+   BoxWithConstraints(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){
+    val width=minOf(maxWidth,maxHeight*ratio)*(if(mode=="Zoom")1.3f else 1f)
+    AndroidView({surface},if(mode=="Fill")Modifier.fillMaxSize() else Modifier.requiredSize(width,width/ratio))
+   }
    if(!ready&&!failed)WaxySpinner()
    if(caption.isNotBlank())Text(caption,Modifier.align(Alignment.BottomCenter).padding(bottom=if(controls)160.dp else 40.dp).background(Color(0xAA000000)).padding(6.dp),color=Color.White,style=MaterialTheme.typography.titleLarge)
    if(controls){
@@ -190,9 +213,8 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
       if(live)Action("+"){vm.zap(1)} else Action("+15 s"){engine.seek(pos+15000)}
       Action(mode){val modes=listOf("Fit","Fill","Zoom","16:9","4:3");mode=modes[(modes.indexOf(mode)+1)%5]}
       if(hasMedia3 && failed)Action("Essayer l’autre lecteur"){
-       motor=if(engine is PlatformPlayer)Motor.EXO else Motor.ANDROID
-       attempt=0
-       restart()
+       resume=if(live)0 else pos
+       switchMotor()
       }
       Action(if(failed)"Réessayer" else "Relancer"){attempt=0;restart()}
       if(ready&&!failed)runCatching{engine.tracks()}.getOrDefault(emptyList()).forEach{(label,select)->Action(label){runCatching{select()}}}
@@ -203,4 +225,3 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
  }
 }
 }
-private fun Modifier.zoom()=graphicsLayer(scaleX=1.3f,scaleY=1.3f)

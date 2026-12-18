@@ -30,7 +30,7 @@ class Model(app:Application):AndroidViewModel(app){
  var report by mutableStateOf(fr.waxy.player.Report())
  fun record(value:fr.waxy.player.Report){
   report=value
-  if(BuildConfig.DEBUG)Log.d("WaxyPlayer",value.summary())
+  if(BuildConfig.DEBUG)Log.d("WaxyTV.Player",value.summary())
  }
  var playing by mutableStateOf<Card?>(null)
  private var queue=emptyList<String>()
@@ -46,7 +46,7 @@ class Model(app:Application):AndroidViewModel(app){
     withContext(Dispatchers.IO){work()}
     status=""
    } catch(e:Exception){
-    if(BuildConfig.DEBUG)Log.w("Waxy","$label · ${e.javaClass.simpleName}")
+    if(BuildConfig.DEBUG)Log.w("WaxyTV","$label · ${e.javaClass.simpleName}")
     status=when(e){
      is Problem->e.message.orEmpty()
      is java.net.SocketTimeoutException->"Délai dépassé"

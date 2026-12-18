@@ -1,25 +1,47 @@
-"""Check delivered APK, output metadata and the manifests used for merging."""
-import sys, re, zipfile, hashlib
+"""Check the real release artifact including all multidex class definitions."""
 from pathlib import Path
-from xml.etree import ElementTree as ET
+import re
+import struct
+import subprocess
+import sys
+import zipfile
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def classes(dex):
+    def u32(offset):
+        return struct.unpack_from("<I", dex, offset)[0]
+    strings, types = u32(60), u32(68)
+    count, start = u32(96), u32(100)
+    for i in range(count):
+        index = u32(start + 32*i)
+        offset = u32(strings + 4*u32(types + 4*index))
+        while dex[offset] & 128:
+            offset += 1
+        yield dex[offset+1:dex.index(b"\0", offset+1)]
+
+
 apk = Path(sys.argv[1])
-logs = Path("app/build/verified/outputs/logs/manifest-merger-platform-debug-report.txt")
-report = logs.read_text(encoding="utf-8")
-rows = set()
-for lib, path in re.findall(r"from \[([^\]]+)\] (.*?AndroidManifest\.xml)(?::\d+.*)?$",report,re.M):
-    manifest = ET.parse(path).getroot()
-    sdk = manifest.find("uses-sdk")
-    level = int(sdk.get("{http://schemas.android.com/apk/res/android}minSdkVersion","1")) if sdk is not None else 1
-    assert level <= 23, (lib,level)
-    rows.add((lib,level))
-assert rows, "Missing manifest data"
-Path("dist").mkdir(exist_ok=True)
-Path("dist/dependencies.csv").write_text("Library,MinSdk\n"+"".join(f"{lib},{level}\n" for lib,level in sorted(rows)),encoding="utf8")
-with zipfile.ZipFile(apk) as z:
-    assert z.testzip() is None
-    assert not [name for name in z.namelist() if name.endswith(".so")]
-    dex=b"".join(z.read(name) for name in z.namelist() if name.endswith(".dex"))
-    assert b"Lfr/waxy/player/PlatformPlayer;" in dex
-    assert b"Landroid/media/MediaPlayer;" in dex
-    assert b"Landroidx/media3/exoplayer/ExoPlayer;" not in dex
-print(f"{len(rows)} Android manifests, max library minSdk {max(n for _,n in rows)}, APK {apk.stat().st_size} bytes, SHA256 {hashlib.sha256(apk.read_bytes()).hexdigest()}")
+badging = subprocess.check_output([sys.argv[2], "dump", "badging", apk], encoding="utf8")
+config = (Path(__file__).resolve().parents[1] / "app/build.gradle").read_text(encoding="utf8")
+version = re.search(r"versionName '([0-9.]+)'", config)[1]
+code = re.search(r"versionCode (\d+)", config)[1]
+for entry in (f"name='fr.waxy.iptv' versionCode='{code}' versionName='{version}'",
+              "sdkVersion:'23'", "leanback-launchable-activity:", f"application-label:'WaxyTV v{version}'"):
+    require(entry in badging, f"Missing {entry}")
+require("application-debuggable" not in badging, "Debug build")
+with zipfile.ZipFile(apk) as archive:
+    require(archive.testzip() is None, "Corrupt APK")
+    dex = [archive.read(n) for n in archive.namelist() if re.fullmatch(r"classes\d*\.dex", n)]
+    defined = {name for data in dex for name in classes(data)}
+    for name in (b"fr/waxy/player/Backend", b"fr/waxy/player/PlatformPlayer",
+                 b"androidx/media3/exoplayer/ExoPlayer", b"androidx/media3/exoplayer/DefaultRenderersFactory",
+                 b"androidx/media3/exoplayer/hls/HlsMediaSource", b"androidx/media3/exoplayer/dash/DashMediaSource",
+                 b"androidx/media3/ui/PlayerView"):
+        require(b"L"+name+b";" in defined, f"Missing class {name}")
+    require(any(b"Landroid/media/MediaPlayer;" in data for data in dex), "Missing MediaPlayer")
+print(f"WaxyTV v{version} ({code}) SDK 23 TV, Media3, HLS, DASH, UI and MediaPlayer OK")

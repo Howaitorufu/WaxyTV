@@ -25,7 +25,7 @@ import java.util.Locale
   Surface(Modifier.widthIn(max=620.dp).fillMaxWidth(.94f).heightIn(max=620.dp).padding(10.dp),shape=MaterialTheme.shapes.large){
    Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
     Heading(if(u.available!=null)"Nouvelle mise à jour disponible" else "Mise à jour · Stable")
-    Text("Version installée · Waxy IPTV ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+    Text("Version installée · WaxyTV v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
     if(!automaticPrompt){
      Text("Canal Stable · "+u.channelStatus)
      Text("Dernière version publiée · "+u.latest.ifBlank{"Inconnue"})
@@ -39,7 +39,7 @@ import java.util.Locale
       Text("Vérification en cours…")
       WaxyLoadingBar()
      }else{
-      Text(if(u.percent==100)"Vérification de l’APK…" else "Téléchargement de Waxy IPTV · ${u.percent} %")
+      Text(if(u.percent==100)"Vérification de l’APK…" else "Téléchargement de WaxyTV · ${u.percent} %")
       WaxyProgress(u.percent/100f,Modifier.fillMaxWidth())
       WaxyButton("Annuler",mod=Modifier.focusWhenPlaced()){u.cancel()}
      }
@@ -49,7 +49,7 @@ import java.util.Locale
      WaxyButton("Annuler"){address=u.url;edit=false}
     }else{
      if(version!=null){
-      Text("Waxy IPTV ${version.versionName} · "+String.format(Locale.FRANCE,"%.1f Mo",version.size/1000000.0))
+      Text("WaxyTV v${version.versionName} · "+String.format(Locale.FRANCE,"%.1f Mo",version.size/1000000.0))
       if(u.permission)WaxyButton("Ouvrir les paramètres Android",true,Modifier.focusWhenPlaced()){u.authorize()}
       else if(version.minSdk<=Build.VERSION.SDK_INT)WaxyButton(if(u.retry)"Réessayer" else "Installer",true,Modifier.focusWhenPlaced()){u.download()}
       Row{

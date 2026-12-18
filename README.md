@@ -1,4 +1,4 @@
-# Waxy IPTV 0.5.0 · Source de référence
+# WaxyTV v0.5.1 · Source de référence
 
 [Consignes de développement et de publication](AGENTS.md) · [Versions téléchargeables](https://github.com/Howaitorufu/WaxyTV/releases)
 
@@ -65,7 +65,7 @@ Lecteur personnel en français pour Android 6 (API 23) ou plus récent, tablette
 
 ## Construction
 
-Ouvrir la racine dans Android Studio avec JDK 17, SDK 34 et Build Tools 34.0.0. Gradle 8.2 est déclaré dans le wrapper. Il faut pouvoir joindre Google Maven et Maven Central au premier téléchargement. Dans Build Variants, choisir platformDebug ou media3Debug. Sous Windows, exécuter depuis PowerShell.
+Ouvrir la racine dans Android Studio avec JDK 17, SDK 36 et Build Tools 34.0.0. Gradle 8.13 est déclaré dans le wrapper. Il faut pouvoir joindre Google Maven et Maven Central au premier téléchargement. Dans Build Variants, choisir platformDebug ou media3Debug. Sous Windows, exécuter depuis PowerShell.
 
 ```powershell
 .\gradlew.bat testPlatformDebugUnitTest assemblePlatformDebug
@@ -96,7 +96,7 @@ Dans Paramètres, choisir le profil, ajouter une autre source, actualiser ou vid
 
 Le menu latéral devient horizontal sur les petits écrans tactiles. Utiliser les flèches et OK pour naviguer, Retour pour quitter le lecteur. Dans le direct, haut et bas parcourent les chaînes de la page active. OK réaffiche les commandes masquées. Les films et épisodes enregistrent périodiquement leur position. Les boutons du lecteur donnent accès aux sauts de 15 secondes, à la relance et aux formats d’image. Le lecteur se ferme quand l’activité passe en arrière-plan.
 
-- **platform** utilise MediaPlayer et TextureView. HLS, MPEG-TS, formats vidéo et audio dépendent de l’appareil. Le délai règle les requêtes de catalogue et l’attente initiale du lecteur. Le tampon interne dépend du système.
+- **platform** utilise MediaPlayer et SurfaceView. HLS, MPEG-TS, formats vidéo et audio dépendent de l’appareil. Le délai règle les requêtes de catalogue et l’attente initiale du lecteur. Le tampon interne dépend du système.
 - **media3** utilise ExoPlayer avec HLS, DASH, tampon réglable, choix de piste, sous-titres texte et qualité quand ils sont disponibles. Cette variante attend la validation de la compilation en ligne et sur matériel.
 
 ## Organisation

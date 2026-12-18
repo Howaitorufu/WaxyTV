@@ -29,8 +29,22 @@ class Watchdog(private val started:Long,private val timeout:Long){
 
 data class Streams(val video:String="—",val audio:String="—",val audioCount:Int=0,val subtitles:Int=0)
 data class Report(val motor:String="—",val type:String="—",val resolution:String="—",
- val streams:Streams=Streams(),val state:String="Inactif",val error:String="—",val delayMs:Long?=null){
+ val decoder:String="—",val streams:Streams=Streams(),val state:String="Inactif",val error:String="—",val delayMs:Long?=null){
  fun summary()=listOf("Moteur · $motor", "Format · $type", "Résolution · $resolution",
-  "Vidéo · ${streams.video}", "Audio · ${streams.audio}", "Pistes audio · ${streams.audioCount}   Sous-titres · ${streams.subtitles}",
+  "Décodeur · $decoder", "Vidéo · ${streams.video}", "Audio · ${streams.audio}", "Pistes audio · ${streams.audioCount}   Sous-titres · ${streams.subtitles}",
   "État · $state", "Dernière erreur · $error","Préparation · ${delayMs?.let{"$it ms"} ?: "—"}").joinToString("\n")
+}
+
+fun safeMime(value:String?)=value?.takeIf{it.matches(Regex("(audio|video)/[a-zA-Z0-9.+_-]{1,48}"))} ?: "—"
+
+fun safeDecoder(value:String)=value.takeIf{it.matches(Regex("[a-zA-Z0-9._-]{1,128}"))} ?: "—"
+
+// Count continuous playback time only. Audio-only streams have no video obligation.
+class FirstFrameGuard {
+ private var since:Long?=null
+ fun expired(now:Long,playing:Boolean,video:Boolean,rendered:Boolean):Boolean {
+  if(!playing || !video || rendered){since=null;return false}
+  val start=since ?: now.also{since=it}
+  return now-start>=10000L
+ }
 }

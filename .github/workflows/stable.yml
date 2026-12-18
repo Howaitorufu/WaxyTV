@@ -1,7 +1,6 @@
-name: Waxy IPTV - Stable
+name: WaxyTV - Stable
 on:
   push:
-    branches: [main]
     tags: ['v*.*.*']
   workflow_dispatch:
 permissions:
@@ -16,7 +15,7 @@ jobs:
       github.repository == 'Howaitorufu/WaxyTV' &&
       (github.ref_type == 'tag' ||
        (github.ref == 'refs/heads/main' &&
-        (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Publier Waxy IPTV v0.5.0')))
+        github.event_name == 'workflow_dispatch'))
     runs-on: ubuntu-latest
     environment: stable-signing
     permissions:
@@ -50,7 +49,6 @@ jobs:
           tag="$GITHUB_REF_NAME"
           if [[ "$GITHUB_REF_TYPE" == branch ]]; then
             tag="v$(awk -F"'" '/^[[:space:]]*versionName / {print $2}' app/build.gradle)"
-            if [[ "$GITHUB_EVENT_NAME" == push ]]; then [[ "$tag" == v0.5.0 ]]; fi
           fi
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
@@ -98,12 +96,14 @@ jobs:
           args=()
           previous=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
           if [[ -n "$previous" ]]; then
-            gh release download "$previous" --repo "$GITHUB_REPOSITORY" -p Waxy-IPTV-latest.apk -O "$RUNNER_TEMP/previous.apk"
+            previous_asset=$(gh release view "$previous" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name | select(endswith("-latest.apk"))] | if length == 1 then .[0] else error("APK absent ou ambigu") end')
+            gh release download "$previous" --repo "$GITHUB_REPOSITORY" -p "$previous_asset" -O "$RUNNER_TEMP/previous.apk"
             args+=(--previous "$RUNNER_TEMP/previous.apk")
           fi
           python3 tools/prepare_update.py "$RUNNER_TEMP/signed.apk" --tools "$TOOLS" \
             --tag "$RELEASE_TAG" --out dist/update "${args[@]}"
-          python3 tools/check_indicators.py dist/update/Waxy-IPTV-latest.apk
+          python3 tools/verify_apk.py "$RUNNER_TEMP/signed.apk" "$TOOLS/aapt"
+          python3 tools/check_indicators.py dist/update/WaxyTV-latest.apk
           mkdir -p "$RUNNER_TEMP/pages"
           cp dist/update/latest.json "$RUNNER_TEMP/pages/latest.json"
       - name: Publish stable GitHub Release
@@ -112,7 +112,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="$RELEASE_TAG"
-          asset=dist/update/Waxy-IPTV-latest.apk
+          asset=dist/update/WaxyTV-latest.apk
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Checking existing release without replacing its APK"
           else
@@ -120,9 +120,9 @@ jobs:
               gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
             fi
             gh release create "$tag" "$asset" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
-              --title "Waxy IPTV $tag" --notes-file RELEASE_NOTES.md
+              --title "WaxyTV $tag" --notes-file RELEASE_NOTES.md
           fi
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" -p Waxy-IPTV-latest.apk -O "$RUNNER_TEMP/published.apk"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" -p WaxyTV-latest.apk -O "$RUNNER_TEMP/published.apk"
           cmp "$asset" "$RUNNER_TEMP/published.apk"
           test "$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" = "$tag"
       - name: Stage only latest.json for Pages
