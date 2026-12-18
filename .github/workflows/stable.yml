@@ -4,6 +4,11 @@ on:
     branches: [video-0.5.1]
     tags: ['v*.*.*']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publier la Release et le manifeste Stable
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -110,8 +115,21 @@ jobs:
           python3 tools/check_indicators.py dist/update/WaxyTV-latest.apk
           mkdir -p "$RUNNER_TEMP/pages"
           cp dist/update/latest.json "$RUNNER_TEMP/pages/latest.json"
+      - name: Prepare signed test copy
+        if: github.ref_type == 'branch' && !inputs.publish
+        run: |
+          cp dist/update/WaxyTV-latest.apk "dist/WaxyTV-$RELEASE_TAG.apk"
+          sha256sum "dist/WaxyTV-$RELEASE_TAG.apk"
+      - name: Keep signed APK for one day
+        if: github.ref_type == 'branch' && !inputs.publish
+        uses: actions/upload-artifact@v4
+        with:
+          name: WaxyTV-${{ env.RELEASE_TAG }}
+          path: dist/WaxyTV-${{ env.RELEASE_TAG }}.apk
+          retention-days: 1
+          if-no-files-found: error
       - name: Publish stable GitHub Release
-        if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+        if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.publish)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -131,12 +149,12 @@ jobs:
           cmp "$asset" "$RUNNER_TEMP/published.apk"
           test "$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" = "$tag"
       - name: Stage only latest.json for Pages
-        if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+        if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.publish)
         uses: actions/upload-pages-artifact@v4
         with:
           path: ${{ runner.temp }}/pages
   pages:
-    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+    if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && inputs.publish)
     needs: release
     runs-on: ubuntu-latest
     permissions:

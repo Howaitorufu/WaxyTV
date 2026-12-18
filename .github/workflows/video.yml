@@ -2,6 +2,12 @@ name: Validation vidéo
 on:
   push:
     branches: [video-0.5.1]
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - '*.gradle'
+      - 'tools/**'
+      - '.github/workflows/video.yml'
 permissions:
   contents: read
 jobs:

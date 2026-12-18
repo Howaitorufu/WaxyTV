@@ -6,7 +6,7 @@ Travailler à la racine du projet Android. Le dépôt officiel est [Howaitorufu/
 
 - Modifier les sources dans `app/src/`. Conserver les scripts dans `tools/`.
 - Réserver `archives/` aux anciennes sources, rapports et distributions. Ne jamais compiler depuis ce dossier.
-- Conserver les APK de test dans `dist/tests/` sous un nom versionné. `dist/update/` est un répertoire de préparation temporaire. Ne publier aucun APK de débogage.
+- Avant toute publication officielle, placer systématiquement l’APK de test signé dans `dist/WaxyTV-vX.Y.Z.apk` à la racine du projet local. Vérifier sa version et son empreinte SHA-256. Bloquer la publication si la copie locale manque. `dist/update/` est temporaire. Ne publier aucun APK de débogage.
 - Ne jamais indexer les archives, les builds, les journaux, les clés, les jetons, les mots de passe, les profils, les listes IPTV ou les données personnelles. Contrôler le contenu du diff et les exclusions de `.gitignore` avant chaque envoi.
 
 ## Quand l’utilisateur dit « Publie la nouvelle version »

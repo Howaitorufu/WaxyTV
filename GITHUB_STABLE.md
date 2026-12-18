@@ -53,7 +53,13 @@ Pour transférer le Base64 sans l’imprimer ni le conserver dans un fichier, Gi
 
 Le Base64 n’est pas un chiffrement. Ne jamais le coller dans le code ou les journaux. Le workflow reconstruit la clé dans RUNNER_TEMP avec des droits restreints, la supprime par trap et prévoit une seconde suppression avec always(). Les mots de passe sont lus via les variables d’environnement d’apksigner. Le jeton temporaire github.token sert exclusivement à GitHub CLI sur le runner.
 
-## 4. Première publication
+## 4. Validation locale avant publication
+
+Lancer WaxyTV - Stable sur main avec la case de publication décochée. Cette exécution signe et vérifie la version puis conserve uniquement l’APK pendant un jour dans les artefacts Actions. Elle ne modifie ni les Releases ni Pages.
+
+Depuis la racine du projet, exécuter `rtk proxy pwsh -File tools/import-test-apk.ps1 -RunId NUMERO -Sha256 EMPREINTE` avec le numéro de l’exécution et le SHA-256 de l’APK indiqué par le workflow. Avec le ZIP déjà téléchargé, remplacer `-RunId NUMERO` par `-Archive chemin.zip`. Vérifier le fichier local dans dist et le tester avant de créer le tag. Une signature de production permet une mise à niveau depuis la stable précédente, mais une version de test de code supérieur peut empêcher un retour direct en arrière.
+
+## Publication officielle
 
 Avant tout push, relire la liste des fichiers indexés et vérifier que .github/workflows/stable.yml est inclus. Exécuter ces commandes dans un clone synchronisé avec origin/main.
 
