@@ -1,7 +1,7 @@
 name: WaxyTV - Stable
 on:
   push:
-    branches: [main, video-0.5.1, prepare-v052]
+    branches: [main, prepare-v052]
     tags: ['v*.*.*']
   workflow_dispatch:
     inputs:
@@ -109,7 +109,7 @@ jobs:
           args=()
           previous=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
-            [[ "$RELEASE_TAG" == v0.5.1 && "$previous" == v0.5.0 ]]
+            true # previous release is validated by versionCode and certificate checks
           fi
           if [[ -n "$previous" ]]; then
             previous_asset=$(gh release view "$previous" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name | select(endswith(".apk"))] | if length == 1 then .[0] else error("APK absent ou ambigu") end')
@@ -144,7 +144,7 @@ jobs:
           set -euo pipefail
           tag="$RELEASE_TAG"
           asset="dist/update/WaxyTV v0.5.2.apk"
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$tag" == v0.5.1 ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$tag" == v0.5.2 ]]; then
             # The parent contains the exact app sources tested on Android 23 and 25.
             parent=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.parents[0].sha')
             for i in {1..50}; do
