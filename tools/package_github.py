@@ -11,7 +11,7 @@ fixed = [
     ".github/workflows/stable.yml", ".github/workflows/video.yml", ".gitattributes", ".gitignore",
     "AGENTS.md", "GITHUB_STABLE.md", "README.md", "RELEASE_NOTES.md",
     "STABILISATION.md", "stable-channel.txt", "gradlew", "gradlew.bat",
-    "build-tv.ps1", "app/build.gradle", "gradle.properties",
+    "build-tv.ps1", "tools/import-test-apk.ps1", "app/build.gradle", "gradle.properties",
     "settings.gradle", "gradle/wrapper/gradle-wrapper.jar",
     "gradle/wrapper/gradle-wrapper.properties",
 ]
