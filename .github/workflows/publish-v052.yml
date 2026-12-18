@@ -51,8 +51,10 @@ jobs:
           test -s "$apk"
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
-            gh release create "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --verify-tag --latest --title "WaxyTV v0.5.2" --notes-file RELEASE_NOTES.md
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --latest --title "WaxyTV v0.5.2" --notes-file RELEASE_NOTES.md
           fi
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --latest --title "WaxyTV v0.5.2" --notes-file RELEASE_NOTES.md
+          gh release upload "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --clobber
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" -p "WaxyTV v0.5.2.apk" -O "$RUNNER_TEMP/published.apk"
           cmp "$apk" "$RUNNER_TEMP/published.apk"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json name,tagName --jq '"\(.name)|\(.tagName)"' | grep -Fx 'WaxyTV v0.5.2|v0.5.2'
