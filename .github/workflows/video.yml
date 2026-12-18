@@ -1,7 +1,7 @@
 name: Validation vidéo
 on:
   push:
-    branches: [video-0.5.1]
+    branches: [video-0.5.1, prepare-v052]
     paths:
       - 'app/**'
       - 'gradle/**'

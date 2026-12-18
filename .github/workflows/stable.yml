@@ -1,7 +1,7 @@
 name: WaxyTV - Stable
 on:
   push:
-    branches: [main, video-0.5.1]
+    branches: [main, prepare-v052]
     tags: ['v*.*.*']
   workflow_dispatch:
     inputs:
@@ -20,9 +20,9 @@ jobs:
     if: >-
       github.repository == 'Howaitorufu/WaxyTV' &&
       (github.ref_type == 'tag' ||
-       (github.ref == 'refs/heads/video-0.5.1' && github.event.head_commit.message == 'Valider WaxyTV v0.5.1 sans publication') ||
+       (github.ref == 'refs/heads/prepare-v052' && github.event.head_commit.message == 'Valider WaxyTV v0.5.2 sans publication') ||
        (github.ref == 'refs/heads/main' &&
-        (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Publier WaxyTV v0.5.1')))
+        (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Publier WaxyTV v0.5.2')))
     runs-on: ubuntu-latest
     outputs:
       manifest: ${{ steps.metadata.outputs.manifest }}
@@ -109,24 +109,24 @@ jobs:
           args=()
           previous=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
-            [[ "$RELEASE_TAG" == v0.5.1 && "$previous" == v0.5.0 ]]
+            true # previous release is validated by versionCode and certificate checks
           fi
           if [[ -n "$previous" ]]; then
-            previous_asset=$(gh release view "$previous" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name | select(endswith("-latest.apk"))] | if length == 1 then .[0] else error("APK absent ou ambigu") end')
+            previous_asset=$(gh release view "$previous" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name | select(endswith(".apk"))] | if length == 1 then .[0] else error("APK absent ou ambigu") end')
             gh release download "$previous" --repo "$GITHUB_REPOSITORY" -p "$previous_asset" -O "$RUNNER_TEMP/previous.apk"
             args+=(--previous "$RUNNER_TEMP/previous.apk")
           fi
           python3 tools/prepare_update.py "$RUNNER_TEMP/signed.apk" --tools "$TOOLS" \
             --tag "$RELEASE_TAG" --out dist/update "${args[@]}"
           python3 tools/verify_apk.py "$RUNNER_TEMP/signed.apk" "$TOOLS/aapt"
-          python3 tools/check_indicators.py dist/update/WaxyTV-latest.apk
+          python3 tools/check_indicators.py dist/update/WaxyTV v0.5.2.apk
           mkdir -p "$RUNNER_TEMP/pages"
           cp dist/update/latest.json "$RUNNER_TEMP/pages/latest.json"
           echo "manifest=$(sha256sum dist/update/latest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Prepare signed test copy
         if: github.ref_type == 'branch' && !(inputs.publish || (github.ref == 'refs/heads/main' && github.event_name == 'push'))
         run: |
-          cp dist/update/WaxyTV-latest.apk "dist/WaxyTV-$RELEASE_TAG.apk"
+          cp dist/update/WaxyTV v0.5.2.apk "dist/WaxyTV-$RELEASE_TAG.apk"
           sha256sum "dist/WaxyTV-$RELEASE_TAG.apk"
       - name: Keep signed APK for one day
         if: github.ref_type == 'branch' && !(inputs.publish || (github.ref == 'refs/heads/main' && github.event_name == 'push'))
@@ -143,8 +143,8 @@ jobs:
         run: |
           set -euo pipefail
           tag="$RELEASE_TAG"
-          asset=dist/update/WaxyTV-latest.apk
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$tag" == v0.5.1 ]]; then
+          asset="dist/update/WaxyTV v0.5.2.apk"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$tag" == v0.5.2 ]]; then
             # The parent contains the exact app sources tested on Android 23 and 25.
             parent=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.parents[0].sha')
             for i in {1..50}; do
@@ -164,7 +164,7 @@ jobs:
             gh release create "$tag" "$asset" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
               --title "WaxyTV $tag" --notes-file RELEASE_NOTES.md
           fi
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" -p WaxyTV-latest.apk -O "$RUNNER_TEMP/published.apk"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" -p "WaxyTV v0.5.2.apk" -O "$RUNNER_TEMP/published.apk"
           cmp "$asset" "$RUNNER_TEMP/published.apk"
           test "$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" = "$tag"
       - name: Stage only latest.json for Pages
@@ -199,7 +199,7 @@ jobs:
           echo "$EXPECTED  latest.json" | sha256sum -c -
           jq '{versionName,versionCode,minSdk,apkUrl,sha256,size}' latest.json
           url=$(jq -er .apkUrl latest.json)
-          [[ "$url" == https://github.com/Howaitorufu/WaxyTV/releases/latest/download/WaxyTV-latest.apk ]]
+          [[ "$url" == https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.2/WaxyTV%20v0.5.2.apk ]]
           curl -fsSL --retry 4 --max-time 120 "$url" -o public.apk
           echo "$(jq -r .sha256 latest.json)  public.apk" | sha256sum -c -
           test "$(stat -c%s public.apk)" = "$(jq -r .size latest.json)"

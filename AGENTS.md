@@ -12,7 +12,7 @@ Travailler à la racine du projet Android. Le dépôt officiel est [Howaitorufu/
 ## Quand l’utilisateur dit « Publie la nouvelle version »
 
 1. Vérifier la dernière révision de `main`, les tags et les [Releases](https://github.com/Howaitorufu/WaxyTV/releases). Préserver les modifications locales. Si le dépôt local est vide ou sans historique commun, partir d’un clone à jour ou du connecteur GitHub. Ne jamais forcer le push.
-2. Afficher WaxyTV vX.Y.Z et compiler media3Release avec le stockage local. Pour chaque correctif, augmenter le dernier numéro et le code Android dans `app/build.gradle` (0.5.1 → 12, 0.5.2 → 13). Vérifier que le code dépasse celui de la dernière stable et que le tag est libre.
+2. Afficher WaxyTV vX.Y.Z et compiler media3Release avec le stockage local. Pour chaque correctif, augmenter le dernier numéro et le code Android dans `app/build.gradle` (0.5.2 → 13, 0.5.3 → 14). Vérifier que le code dépasse celui de la dernière stable et que le tag est libre.
 3. Actualiser le README et remplacer le contenu de `RELEASE_NOTES.md` par les changements de cette version en français, avec une puce Markdown par ligne. Tester la compilation, les migrations, la lecture et la mise à jour depuis la stable précédente.
 4. Suivre [le guide de publication](GITHUB_STABLE.md). Envoyer le commit vérifié sur `main`, puis créer et pousser le tag `vX.Y.Z` sur ce commit. Surveiller les tâches de signature, de publication et de déploiement Pages.
 5. **Chaque version doit avoir sa propre Release publique avec un APK signé téléchargeable.** Conserver toutes les versions antérieures et leurs fichiers. Utiliser toujours le même certificat de production. Une correction après publication reçoit un nouveau numéro.
