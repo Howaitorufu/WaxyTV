@@ -39,6 +39,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
       - name: Validate tag and install Android SDK
         shell: bash
         run: |
