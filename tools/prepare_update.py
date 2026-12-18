@@ -55,6 +55,11 @@ def prepare():
         require(code>previous or (code==previous and name==old_name),"Refusing older versionCode")
     cert = run("java","-jar",args.tools/"lib/apksigner.jar","verify","--verbose","--print-certs",apk)
     fingerprints = re.findall(r"Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]+)", cert)
+    if args.previous:
+        old_cert = run("java","-jar",args.tools/"lib/apksigner.jar","verify","--print-certs",args.previous)
+        old_fingerprints = re.findall(r"Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]+)", old_cert)
+        require(len(fingerprints)==1 and old_fingerprints==fingerprints, "Production certificate changed")
+        print("Signing certificate identical to previous release",old_name,"->",name)
     expected = os.environ.get("WAXY_CERT_SHA256","").replace(":","").strip().lower()
     if args.test_only:
         expected = TEST_CERT
