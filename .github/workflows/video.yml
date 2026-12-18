@@ -1,15 +1,27 @@
 name: Validation vidéo
+
 on:
-  push:
-    branches: [video-0.5.1, prepare-v052]
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
     paths:
       - 'app/**'
       - 'gradle/**'
       - '*.gradle'
       - 'tools/**'
       - '.github/workflows/video.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - '*.gradle'
+      - 'tools/**'
+      - '.github/workflows/video.yml'
+
 permissions:
   contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -27,11 +39,13 @@ jobs:
           packages: 'platforms;android-36 build-tools;35.0.0'
       - run: bash gradlew --no-daemon :app:testMedia3ReleaseUnitTest :app:assembleMedia3Release -PlocalDesignStore=true --console=plain --stacktrace
       - run: |
+          set -euo pipefail
           apk=app/build/outputs/apk/media3/release/app-media3-release-unsigned.apk
           python3 tools/verify_apk.py "$apk" "$ANDROID_HOME/build-tools/35.0.0/aapt"
           python3 tools/check_migration.py app/build/generated/source/kapt/media3Release/fr/waxy/database/Cache_Impl.java
           python3 tools/check_publish.py
           python3 tools/check_recent.py
+
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 18
