@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: waxy-stable
+  group: waxy-stable-v052
   cancel-in-progress: false
 
 jobs:
