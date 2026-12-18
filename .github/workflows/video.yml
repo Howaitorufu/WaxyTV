@@ -54,6 +54,7 @@ jobs:
           target: default
           script: |
             adb install app/build/outputs/apk/media3/debug/app-media3-debug.apk
-            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p fr.waxy.iptv
+            adb shell dumpsys package fr.waxy.iptv | grep LEANBACK_LAUNCHER
+            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -n fr.waxy.iptv/fr.waxy.MainActivity
             sleep 7
-            adb shell dumpsys activity activities | grep mResumedActivity | grep fr.waxy.iptv
+            adb shell dumpsys activity activities | grep mResumedActivity | grep fr.waxy.iptv || (adb logcat -d -s AndroidRuntime:E; exit 1)
