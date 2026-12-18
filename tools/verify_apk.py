@@ -31,7 +31,7 @@ config = (Path(__file__).resolve().parents[1] / "app/build.gradle").read_text(en
 version = re.search(r"versionName '([0-9.]+)'", config)[1]
 code = re.search(r"versionCode (\d+)", config)[1]
 for entry in (f"name='fr.waxy.iptv' versionCode='{code}' versionName='{version}'",
-              "sdkVersion:'23'", "leanback-launchable-activity:", f"application-label:'WaxyTV v{version}'"):
+              "sdkVersion:'23'", "leanback-launchable-activity:", "application-label:'WaxyTV'"):
     require(entry in badging, f"Missing {entry}")
 require("application-debuggable" not in badging, "Debug build")
 with zipfile.ZipFile(apk) as archive:
