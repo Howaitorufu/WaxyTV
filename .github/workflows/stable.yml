@@ -12,11 +12,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: waxy-stable-v052
+  group: waxy-stable-v052-split
   cancel-in-progress: false
 
 jobs:
-  release:
+  build:
     if: >-
       github.repository == 'Howaitorufu/WaxyTV' &&
       (github.ref_type == 'tag' ||
@@ -30,6 +30,7 @@ jobs:
     permissions:
       contents: write
       actions: read
+      pull-requests: read
     env:
       BT: '34.0.0'
     steps:
@@ -123,6 +124,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pages"
           cp dist/update/latest.json "$RUNNER_TEMP/pages/latest.json"
           echo "manifest=$(sha256sum dist/update/latest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Preserve signed APK and manifest
+        if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && (inputs.publish || github.event_name == 'push'))
+        uses: actions/upload-artifact@v4
+        with:
+          name: waxy-signed-${{ github.run_id }}
+          path: |
+            dist/update/WaxyTV v0.5.2.apk
+            dist/update/latest.json
+          retention-days: 7
+          if-no-files-found: error
       - name: Prepare signed test copy
         if: github.ref_type == 'branch' && !(inputs.publish || (github.ref == 'refs/heads/main' && github.event_name == 'push'))
         run: |
@@ -136,59 +147,61 @@ jobs:
           path: dist/WaxyTV-${{ env.RELEASE_TAG }}.apk
           retention-days: 1
           if-no-files-found: error
-      - name: Publish stable GitHub Release
-        if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && (inputs.publish || github.event_name == 'push'))
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag="$RELEASE_TAG"
-          asset="dist/update/WaxyTV v0.5.2.apk"
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$tag" == v0.5.2 ]]; then
-            pr_head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/1" --jq '.head.sha')
-            validation=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/video.yml/runs?branch=prepare-v052&per_page=20" --jq '[.workflow_runs[] | select(.conclusion=="success")] | first | .head_sha')
-            [[ -n "$validation" && "$validation" != null ]]
-            ancestry=$(gh api "repos/$GITHUB_REPOSITORY/compare/$validation...$pr_head" --jq '.status')
-            [[ "$ancestry" == ahead || "$validation" == "$pr_head" ]]
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=prepare-v052&event=push&per_page=20" --jq '[.workflow_runs[] | select(.conclusion=="success" and .head_sha=="'+"$validation"+'")][0].id' >/dev/null
-            jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/video.yml/runs?branch=prepare-v052&per_page=20" --jq '[.workflow_runs[] | select(.conclusion=="success" and .head_sha=="'+"$validation"+'")][0].id')
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$jobs/jobs" --jq '[.jobs[] | select(.name=="verify" or .name=="smoke (23)" or .name=="smoke (25)") | select(.conclusion=="success")] | length == 3' | grep -Fx true
-            echo "Validated prepare-v052 commit $validation"
-          fi
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Checking existing release without replacing its APK"
-          else
-            if [[ "$GITHUB_REF_TYPE" == branch ]]; then
-              gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
-            fi
-            gh release create "$tag" "$asset" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
-              --title "WaxyTV $tag" --notes-file RELEASE_NOTES.md
-          fi
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" -p "WaxyTV v0.5.2.apk" -O "$RUNNER_TEMP/published.apk"
-          cmp "$asset" "$RUNNER_TEMP/published.apk"
-          test "$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" = "$tag"
-      - name: Stage only latest.json for Pages
-        if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && (inputs.publish || github.event_name == 'push'))
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: ${{ runner.temp }}/pages
-  pages:
+  publish:
     if: github.ref_type == 'tag' || (github.ref == 'refs/heads/main' && (inputs.publish || github.event_name == 'push'))
-    needs: release
+    needs: build
     runs-on: ubuntu-latest
     permissions:
+      contents: write
+      actions: read
+      pull-requests: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - name: Publish GitHub Pages manifest
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: waxy-signed-${{ github.run_id }}
+          path: dist/update
+      - name: Publish stable GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v0.5.2
+          asset="dist/update/WaxyTV v0.5.2.apk"
+          pr_head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/1" --jq '.head.sha')
+          validation=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/video.yml/runs?branch=prepare-v052&per_page=20" --jq '[.workflow_runs[] | select(.conclusion=="success")] | first | .head_sha')
+          [[ -n "$validation" && "$validation" != null ]]
+          ancestry=$(gh api "repos/$GITHUB_REPOSITORY/compare/$validation...$pr_head" --jq '.status')
+          [[ "$ancestry" == ahead || "$validation" == "$pr_head" ]]
+          jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/video.yml/runs?branch=prepare-v052&per_page=20" --jq --arg sha "$validation" '[.workflow_runs[] | select(.conclusion=="success" and .head_sha==$sha)][0].id')
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$jobs/jobs" --jq '[.jobs[] | select(.name=="verify" or .name=="smoke (23)" or .name=="smoke (25)") | select(.conclusion=="success")] | length == 3' | grep -Fx true
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+            gh release create "$tag" "$asset" --repo "$GITHUB_REPOSITORY" --verify-tag --latest --title "WaxyTV $tag" --notes-file RELEASE_NOTES.md
+          fi
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" -p "WaxyTV v0.5.2.apk" -O "$RUNNER_TEMP/published.apk"
+          cmp "$asset" "$RUNNER_TEMP/published.apk"
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName | grep -Fx "$tag"
+      - name: Stage latest.json for Pages
+        run: |
+          mkdir -p "$RUNNER_TEMP/pages"
+          cp dist/update/latest.json "$RUNNER_TEMP/pages/latest.json"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/pages
+      - name: Deploy GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v4
       - name: Check public manifest and APK
         env:
-          EXPECTED: ${{ needs.release.outputs.manifest }}
+          EXPECTED: ${{ needs.build.outputs.manifest }}
         run: |
           set -euo pipefail
           for i in {1..30}; do
