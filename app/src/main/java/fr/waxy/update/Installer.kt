@@ -16,7 +16,8 @@ class UpdateProvider:FileProvider()
 
 @Suppress("DEPRECATION")
 private fun PackageInfo.identity():Identity {
- val signers=if(Build.VERSION.SDK_INT>=28)signingInfo?.apkContentsSigners else signatures
+ val current=if(Build.VERSION.SDK_INT>=28)signingInfo?.apkContentsSigners?.takeIf{it.isNotEmpty()} else null
+ val signers=current ?: signatures
  val code=if(Build.VERSION.SDK_INT>=28)longVersionCode else versionCode.toLong()
  return Identity(packageName,code,signers.orEmpty().map{it.toCharsString()}.toSet())
 }
