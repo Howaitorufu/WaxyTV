@@ -27,16 +27,18 @@ class Xtream(private val http:Http,private val p:String,private val access:Acces
  }
  private fun stream(type:String,id:String,extension:String)=root.newBuilder().addPathSegment(type)
   .addPathSegment(access.user).addPathSegment(access.password).addPathSegment("$id.$extension").build().toString()
- private fun array(action:String,emit:(JsonObject)->Unit)=http.read(api(action)) {
+ private fun array(action:String,category:String?=null,emit:(JsonObject)->Unit)=http.read(
+  if(category==null)api(action) else api(action,"category_id",category)) {
   val r=JsonReader(it.reader())
   r.beginArray()
   while(r.hasNext()) emit(JsonParser.parseReader(r).asJsonObject)
   r.endArray()
+  require(r.peek()==com.google.gson.stream.JsonToken.END_DOCUMENT)
  }
  fun parse(o:JsonObject,kind:String,categories:Map<String,String>):Entry {
   val id=o.field(if(kind==SERIES) "series_id" else "stream_id")
   require(id.isNotBlank())
-  val group=categories[o.field("category_id")].orEmpty()
+  val group=categories[o.field("category_id").trim()].orEmpty()
   val link=when(kind) {
    SERIES->""
    LIVE->stream("live",id,"ts")
@@ -50,13 +52,56 @@ class Xtream(private val http:Http,private val p:String,private val access:Acces
    backdrop=backdrop(o),number=o.field("num").toIntOrNull() ?: 0)
  }
  fun authenticate()=http.read(api()){verifyUser(it.reader())}
- fun sync(progress:(String)->Unit,emit:(Entry)->Unit,validated:Boolean=false) {
+ // Only try small lists with an explicit uncategorized bucket. Keep the
+ // attempt bounded and private so a failed request never pollutes staging.
+ private fun filtered(action:String,kind:String,groups:Map<String,String>):List<Entry>? {
+  if(groups.size !in 2..8 || "0" !in groups || "" in groups)return null
+  val rows=mutableMapOf<String,Entry>()
+  try {
+   for(id in groups.keys.sortedBy{it=="0"}){
+    val before=rows.size
+    array(action,id){o->
+     if(rows.size>=1000 || o.field("category_id").trim()!=id)throw Problem("Filtre incohérent")
+     val e=parse(o,kind,groups)
+     if(rows.put(e.id,e)!=null)throw Problem("Doublon")
+    }
+    if(rows.size==before)return null
+   }
+  } catch(e:Exception){return null}
+  return rows.values.toList()
+ }
+ fun sync(progress:(String)->Unit,emit:(Entry)->Unit,validated:Boolean=false,diagnostic:(String)->Unit={}) {
+  val start=System.nanoTime()
   if(!validated)authenticate()
+  diagnostic(if(validated)"auth=prévalidée" else "authMs=${(System.nanoTime()-start)/1000000}")
   for((kind,prefix) in listOf(LIVE to "live",MOVIE to "vod",SERIES to "series")){
    progress(kind)
    val groups=mutableMapOf<String,String>()
-   array("get_${prefix}_categories"){groups[it.field("category_id")]=it.field("category_name")}
-   array(if(kind==SERIES) "get_series" else "get_${prefix}_streams"){emit(parse(it,kind,groups))}
+   val begin=System.nanoTime()
+   array("get_${prefix}_categories"){groups[it.field("category_id").trim()]=it.field("category_name")}
+   val loaded=System.nanoTime()
+   val action=if(kind==SERIES)"get_series" else "get_${prefix}_streams"
+   val rows=filtered(action,kind,groups)
+   var received=0
+   var kept=0
+   if(rows!=null){
+    rows.forEach(emit)
+    received=rows.size
+    kept=rows.size
+   } else {
+    // No usable list means no evidence of exclusion. Missing/blank and
+    // zero are conventional unassigned IDs. Special IDs match literally.
+    val restrict=groups.keys.any{it.isNotEmpty()}
+    array(action){o->
+     received++
+     val id=o.field("category_id").trim()
+     if(!restrict || id.isEmpty() || id=="0" || id in groups){
+      emit(parse(o,kind,groups))
+      kept++
+     }
+    }
+   }
+   diagnostic("$prefix categories=${groups.size} categoriesMs=${(loaded-begin)/1000000} parCategorie=${rows!=null} reçus=$received conservés=$kept ignorés=${received-kept} importMs=${(System.nanoTime()-loaded)/1000000}")
   }
  }
  fun details(item:Entry,emit:(Entry)->Unit){

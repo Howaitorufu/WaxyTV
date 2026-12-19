@@ -38,6 +38,9 @@ class Local(private val context:Context,private val db:Cache,private val vault:V
   }
  }
  override fun sync(profile:Profile,timeout:Int,replace:Boolean,committed:()->Unit,validated:Boolean,status:(String)->Unit){
+  val start=System.nanoTime()
+  var roomNs=0L
+  fun diagnostic(message:String){if(fr.waxy.BuildConfig.DEBUG)android.util.Log.d("WaxySync",message)}
   val p=profile.id
   val a=access(profile)
   val http=Http(timeout)
@@ -48,17 +51,24 @@ class Local(private val context:Context,private val db:Cache,private val vault:V
   dao.clearGuide(stage)
   val batch=ArrayList<Entry>(200)
   var count=0
-  fun flush(){if(batch.isNotEmpty()){dao.entries(batch);batch.clear();status("$count titres")}}
+  fun flush(){if(batch.isNotEmpty()){
+   val t=System.nanoTime()
+   dao.entries(batch)
+   roomNs+=System.nanoTime()-t
+   batch.clear()
+   status("$count titres")
+  }}
   fun add(e:Entry){batch+=lock(e.copy(profile=stage));count++;if(batch.size>=200)flush()}
   val url=a.guide.ifBlank {x?.api(path="xmltv.php").orEmpty()}
   try {
    when {
-    x!=null->x.sync(status,::add,validated)
+    x!=null->x.sync(status,::add,validated,::diagnostic)
     profile.type=="Fichier"->context.contentResolver.openInputStream(Uri.parse(a.url))?.use { playlist(it,p,"",::add) }
     else->http.read(a.url){ playlist(it,p,a.url,::add) }
    }
    if(count==0) throw Problem("Catalogue vide")
    flush()
+   val publish=System.nanoTime()
    db.runInTransaction {
     dao.clear(p,replace)
     dao.publishEntries(stage,p)
@@ -66,10 +76,13 @@ class Local(private val context:Context,private val db:Cache,private val vault:V
     if(replace)dao.clearGuide(p)
     dao.save(profile.copy(updated=System.currentTimeMillis(),guideUpdated=if(replace)0 else profile.guideUpdated))
    }
+   roomNs+=System.nanoTime()-publish
   } finally {dao.clear(stage,true)}
+  diagnostic("roomMs=${roomNs/1000000} catalogueMs=${(System.nanoTime()-start)/1000000}")
   committed()
   if(url.isBlank()) return
   status("Guide TV")
+  val guide=System.nanoTime()
   try {
    var n=0
    val shows=ArrayList<Show>(500)
@@ -92,6 +105,9 @@ class Local(private val context:Context,private val db:Cache,private val vault:V
     dao.guideDate(p,System.currentTimeMillis())
    }
   } catch(e:Exception){throw Problem(if(replace)"Profil enregistré, guide indisponible." else "Catalogue actualisé, guide indisponible. Ancien guide conservé.")}
-  finally {dao.clearGuide(stage)}
+  finally {
+   dao.clearGuide(stage)
+   diagnostic("epgMs=${(System.nanoTime()-guide)/1000000} totalMs=${(System.nanoTime()-start)/1000000}")
+  }
  }
 }
