@@ -22,7 +22,7 @@ import fr.waxy.BuildConfig
    "${info.availMem/1048576} Mio"
   }.getOrDefault("—")
  }
- val report=listOf("WaxyTV v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+ val report=listOf("WaxyTV v${BuildConfig.VERSION_NAME}",
   "${Build.MANUFACTURER} ${Build.MODEL}","Android ${Build.VERSION.RELEASE} · API ${Build.VERSION.SDK_INT}",
   "ABI · ${Build.SUPPORTED_ABIS.joinToString()}","Mémoire disponible · $memory",
   "Délai réseau · ${vm.options.timeout} s","Dernière session",vm.report.summary()).joinToString("\n")

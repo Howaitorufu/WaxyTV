@@ -7,6 +7,15 @@ import java.io.*
 import java.util.concurrent.CancellationException
 
 class UpdatesTest {
+ @Test fun updateOrderUsesCodeEvenWhenDisplayNameSuggestsOtherwise(){
+  val remote=parseRelease(json)
+  val reminder=Reminder()
+  val local=BuildConfig.VERSION_CODE
+  fun offered(release:Release)=reminder.offer(release.versionCode,local,false,true,0L)
+  assertTrue(offered(remote.copy(versionName="0.0.1",versionCode=local+1)))
+  assertFalse(offered(remote.copy(versionName="99.0.0",versionCode=local)))
+  assertFalse(offered(remote.copy(versionName="99.0.0",versionCode=local-1)))
+ }
  private val sha="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
  private val json="""{"versionCode":12,"versionName":"0.5.1","minSdk":23,"apkUrl":"https://example.invalid/app.apk","sha256":"$sha","size":3,"releaseNotes":["test"],"mandatory":true}"""
  private val installed=Identity(PACKAGE_ID,11,setOf(sha))

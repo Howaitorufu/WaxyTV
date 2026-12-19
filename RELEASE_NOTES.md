@@ -1,6 +1,4 @@
-- Correction de la vérification du certificat de signature des mises à jour.
-- Comparaison des empreintes SHA-256 des certificats de l’application installée et de l’APK téléchargée.
-- Téléchargement plus fiable depuis GitHub Releases avec l’adresse exacte fournie par le manifeste.
-- Suivi sécurisé des redirections HTTPS avec détection des boucles.
-- Contrôles renforcés du fichier APK, de sa version et de sa compatibilité Android avant installation.
-- Verrouillage du canal Stable officiel dans la version de production.
+- Affichage simplifié de la version de WaxyTV dans les réglages et la fenêtre de mise à jour.
+- Suppression du numéro technique entre parenthèses dans l’interface et le rapport de diagnostic.
+- Conservation du code de version interne pour les mises à jour Android.
+- Maintien des vérifications de téléchargement et de signature introduites avec WaxyTV 0.5.3.

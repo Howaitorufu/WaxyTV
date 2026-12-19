@@ -47,7 +47,7 @@ import androidx.compose.foundation.lazy.grid.*
  if(picker)CompositionLocalProvider(LocalFocusMemory provides null){DesignPicker(vm){picker=false}}
  var confirm by remember{mutableStateOf("")}
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp)){
-  Text("WaxyTV v${fr.waxy.BuildConfig.VERSION_NAME} (${fr.waxy.BuildConfig.VERSION_CODE})",Modifier.padding(8.dp),color=muted)
+  Text("WaxyTV v${fr.waxy.BuildConfig.VERSION_NAME}",Modifier.padding(8.dp),color=muted)
   Heading("Apparence")
   val enforced=minimal
   WaxyButton(if(enforced)"Mode faible puissance · Auto" else "Mode faible puissance · "+if(o.lowPower)"ON" else "OFF",lowPower){

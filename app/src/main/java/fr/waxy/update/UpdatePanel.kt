@@ -25,7 +25,7 @@ import java.util.Locale
   Surface(Modifier.widthIn(max=620.dp).fillMaxWidth(.94f).heightIn(max=620.dp).padding(10.dp),shape=MaterialTheme.shapes.large){
    Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
     Heading(if(u.available!=null)"Nouvelle mise à jour disponible" else "Mise à jour · Stable")
-    Text("Version installée · WaxyTV v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+    Text("Version installée · WaxyTV v${BuildConfig.VERSION_NAME}")
     if(!automaticPrompt){
      Text("Canal Stable · "+u.channelStatus)
      Text("Dernière version publiée · "+u.latest.ifBlank{"Inconnue"})
