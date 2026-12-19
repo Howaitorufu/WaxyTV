@@ -1,3 +1,6 @@
-- Nom affiché de l’application : WaxyTV.
-- APK versionné : WaxyTV v0.5.2.apk.
-- Contrôle de signature Android fiabilisé lors des mises à jour.
+- Correction de la vérification du certificat de signature des mises à jour.
+- Comparaison des empreintes SHA-256 des certificats de l’application installée et de l’APK téléchargée.
+- Téléchargement plus fiable depuis GitHub Releases avec l’adresse exacte fournie par le manifeste.
+- Suivi sécurisé des redirections HTTPS avec détection des boucles.
+- Contrôles renforcés du fichier APK, de sa version et de sa compatibilité Android avant installation.
+- Verrouillage du canal Stable officiel dans la version de production.

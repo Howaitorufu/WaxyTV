@@ -43,7 +43,7 @@ import java.util.Locale
       WaxyProgress(u.percent/100f,Modifier.fillMaxWidth())
       WaxyButton("Annuler",mod=Modifier.focusWhenPlaced()){u.cancel()}
      }
-    }else if(edit){
+    }else if(BuildConfig.DEBUG && edit){
      Field("URL HTTPS de latest.json",address){address=it}
      WaxyButton("Enregistrer",true){if(u.configure(address))edit=false}
      WaxyButton("Annuler"){address=u.url;edit=false}
@@ -67,7 +67,7 @@ import java.util.Locale
      Text("Vérifier automatiquement au démarrage")
      WaxyButton(if(u.automatic)"Activé · au lancement, une fois par jour" else "Désactivé"){u.toggle()}
      if(u.ignoredName.isNotBlank())WaxyButton("Réinitialiser la version ignorée"){u.resetIgnored()}
-     WaxyButton("Configurer le canal Stable",mod=Modifier.focusWhenPlaced(!u.configured)){edit=true}
+     if(BuildConfig.DEBUG)WaxyButton("Configurer le canal Stable",mod=Modifier.focusWhenPlaced(!u.configured)){edit=true}
      }
     }
     if(!automaticPrompt && !u.busy)WaxyButton("Fermer"){dismiss(Decision.BACK)}

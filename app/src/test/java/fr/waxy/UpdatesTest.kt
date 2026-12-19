@@ -9,7 +9,7 @@ import java.util.concurrent.CancellationException
 class UpdatesTest {
  private val sha="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
  private val json="""{"versionCode":12,"versionName":"0.5.1","minSdk":23,"apkUrl":"https://example.invalid/app.apk","sha256":"$sha","size":3,"releaseNotes":["test"],"mandatory":true}"""
- private val installed=Identity(PACKAGE_ID,11,setOf("cert"))
+ private val installed=Identity(PACKAGE_ID,11,setOf(sha))
  private val next=installed.copy(code=12)
  private fun digest()=transfer("abc".byteInputStream(),ByteArrayOutputStream(),100,3)
  @Test fun ignore(){
@@ -61,7 +61,7 @@ class UpdatesTest {
  @Test(expected=UpdateFailure::class) fun wrongPackage(){verifyIdentity(installed,next.copy(packageName="other"),12)}
  @Test(expected=UpdateFailure::class) fun wrongVersion(){verifyIdentity(installed,next,13)}
  @Test(expected=UpdateFailure::class) fun downgrade(){verifyIdentity(installed,installed.copy(code=9),9)}
- @Test(expected=UpdateFailure::class) fun differentSigner(){verifyIdentity(installed,next.copy(certificates=setOf("other")),12)}
+ @Test(expected=UpdateFailure::class) fun differentSigner(){verifyIdentity(installed,next.copy(certificates=setOf("0".repeat(64))),12)}
  @Test(expected=UpdateFailure::class) fun unsigned(){verifyIdentity(installed,next.copy(certificates=emptySet()),12)}
  @Test fun cancellation(){
   val out=ByteArrayOutputStream()
@@ -92,5 +92,52 @@ class UpdatesTest {
   assertFalse(due(true,100,100+DAY_MS-1))
   assertTrue(due(true,100,100+DAY_MS))
   assertFalse(due(true,100,50))
+ }
+ @Test fun fingerprintFromBytes(){
+  val bytes="abc".toByteArray()
+  assertEquals(sha,fingerprint(bytes))
+  assertEquals(fingerprint(bytes),fingerprint(bytes.copyOf()))
+ }
+ @Test(expected=UpdateFailure::class) fun emptyCertificate(){fingerprint(byteArrayOf())}
+ @Test(expected=UpdateFailure::class) fun sameCode(){verifyIdentity(installed,installed,11)}
+ @Test(expected=UpdateFailure::class) fun missingInstalledSigner(){
+  verifyIdentity(installed.copy(certificates=emptySet()),next,12)
+ }
+ @Test fun requiredFields(){
+  for(key in listOf("versionCode","versionName","minSdk","apkUrl","sha256","size")){
+   assertThrows(UpdateFailure::class.java){parseRelease(json.replace(key,"absent"))}
+  }
+ }
+ @Test fun sizeBounds(){
+  for(size in listOf(0L,MAX_APK+1))assertThrows(UpdateFailure::class.java){parseRelease(json.replace(":3,",":$size,"))}
+ }
+ @Test fun exactAsset(){
+  val url="https://github.com/test/releases/download/v1/Asset.Normalized-23.apk"
+  assertEquals(url,parseRelease(json.replace("https://example.invalid/app.apk",url)).apkUrl)
+ }
+ @Test fun metadata(){
+  val release=parseRelease(json)
+  verifyMetadata(release,release.versionName,23,23)
+  assertThrows(UpdateFailure::class.java){verifyMetadata(release,"other",23,23)}
+  assertThrows(UpdateFailure::class.java){verifyMetadata(release,release.versionName,24,23)}
+  assertThrows(UpdateFailure::class.java){verifyMetadata(release.copy(minSdk=24),release.versionName,23,23)}
+ }
+ @Test fun apkStructure(){
+  val file=File.createTempFile("update",".apk")
+  try{
+   val entries=listOf("AndroidManifest.xml","classes.dex")
+   for(count in 1..3){
+    java.util.zip.ZipOutputStream(file.outputStream()).use{zip->
+     for((i,name) in entries.withIndex())if(count and (1 shl i)!=0){
+      zip.putNextEntry(java.util.zip.ZipEntry(name))
+      zip.write(1)
+      zip.closeEntry()
+     }
+    }
+    if(count==3)verifyStructure(file,file.length())
+    else assertThrows(UpdateFailure::class.java){verifyStructure(file,file.length())}
+    assertThrows(UpdateFailure::class.java){verifyStructure(file,file.length()+1)}
+   }
+  }finally{file.delete()}
  }
 }

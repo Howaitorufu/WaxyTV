@@ -12,12 +12,14 @@ import java.io.*
 import java.util.concurrent.TimeUnit
 
 class Updates(private val app:Application):AndroidViewModel(app){
- private val prefs=app.getSharedPreferences("stable_updates",0)
- private val client by lazy{
-  OkHttpClient.Builder().connectTimeout(12,TimeUnit.SECONDS).readTimeout(30,TimeUnit.SECONDS)
-   .followSslRedirects(false).cookieJar(CookieJar.NO_COOKIES).retryOnConnectionFailure(false).build()
+ private val prefs=app.getSharedPreferences("stable_updates",0).also { p ->
+  if(!BuildConfig.DEBUG && p.contains("url")){
+   val auto=p.getBoolean("auto",true)
+   p.edit().clear().putBoolean("auto",auto).apply()
+  }
  }
- var url by mutableStateOf(prefs.getString("url",null) ?: BuildConfig.UPDATE_MANIFEST_URL)
+ private val client by lazy { updateClient() }
+ var url by mutableStateOf(if(BuildConfig.DEBUG) prefs.getString("url",null) ?: BuildConfig.UPDATE_MANIFEST_URL else BuildConfig.UPDATE_MANIFEST_URL)
   private set
  var automatic by mutableStateOf(prefs.getBoolean("auto",true))
   private set
@@ -100,7 +102,7 @@ class Updates(private val app:Application):AndroidViewModel(app){
   prefs.edit().putBoolean("auto",automatic).apply()
  }
  fun configure(address:String):Boolean{
-  if(busy)return false
+  if(!BuildConfig.DEBUG || busy)return false
   return try {
    val value=publicUrl(address)
    if(value!=url){
@@ -150,7 +152,7 @@ class Updates(private val app:Application):AndroidViewModel(app){
   task=viewModelScope.launch{
    try{
     val (release,json)=withContext(Dispatchers.IO){
-     fetch(address,MAX_JSON,5){stream->
+     fetch(address,MAX_JSON,20){stream->
       val bytes=ByteArrayOutputStream()
       transfer(stream,bytes,MAX_JSON)
       val data=bytes.toString("UTF-8")
@@ -190,7 +192,7 @@ class Updates(private val app:Application):AndroidViewModel(app){
     val result=withContext(Dispatchers.IO){
      val job=currentCoroutineContext().job
      val dir=folder.apply{mkdirs()}
-     val file=File.createTempFile("waxy-", ".apk",dir)
+     val file=File.createTempFile("waxy-", ".part",dir)
      draft=file
      val digest=fetch(release.apkUrl,release.size,600){input->
       file.outputStream().buffered().use {out->
@@ -199,9 +201,13 @@ class Updates(private val app:Application):AndroidViewModel(app){
      }
      job.ensureActive()
      verifyHash(release.sha256,digest)
-     verifyArchive(app,file,release)
      job.ensureActive()
-     file
+     val apk=File(dir,file.nameWithoutExtension+".apk")
+     if(!file.renameTo(apk))throw IOException()
+     draft=apk
+     verifyArchive(app,apk,release)
+     job.ensureActive()
+     apk
     }
     keep=true
     ready=result
@@ -229,13 +235,14 @@ class Updates(private val app:Application):AndroidViewModel(app){
     if(openSettings)authorize()
     return
    }
-   if(!file.exists())throw IOException()
+   if(file.length()!=available?.size)throw IOException()
    install(app,file)
    ready=null
    message="Confirmez la mise à jour dans l’installateur Android."
   }catch(_:Exception){
    ready=null
    file.delete()
+   retry=true
    message="Impossible d’ouvrir l’installateur. Vérifiez les autorisations de l’appareil."
   }
  }

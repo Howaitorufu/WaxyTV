@@ -25,7 +25,7 @@ fun publicUrl(raw:String):String{
  val url=raw.trim().toHttpUrlOrNull() ?: throw UpdateFailure("Adresse HTTPS invalide.")
  if(!url.isHttps || url.username.isNotEmpty() || url.password.isNotEmpty() ||
   url.query!=null || url.fragment!=null)throw UpdateFailure("Utilisez une URL HTTPS publique sans identifiants ni paramètres.")
- return url.toString()
+ return raw.trim()
 }
 
 fun parseRelease(json:String):Release {
@@ -49,7 +49,7 @@ fun parseRelease(json:String):Release {
    require(keys.add(key))
    when(key){
     "versionCode"->code=positive()
-    "versionName"->name=string().trim()
+    "versionName"->name=string().also{require(it==it.trim())}
     "minSdk"->min=positive()
     "apkUrl"->apk=publicUrl(string())
     "sha256"->hash=string().lowercase()
@@ -94,12 +94,36 @@ fun transfer(input:InputStream,out:OutputStream,limit:Long,expected:Long?=null,
  }
  if(!active())throw CancellationException()
  if(expected!=null && total!=expected)throw UpdateFailure("Téléchargement interrompu. Réessayez.")
- return digest.digest().joinToString(""){"%02x".format(it)}
+ return digest.digest().hex()
 }
 
 fun verifyHash(expected:String,actual:String){
  if(!expected.equals(actual,true))throw UpdateFailure("SHA-256 incorrect. Installation annulée.")
 }
+
+internal fun fingerprint(bytes:ByteArray):String {
+ if(bytes.isEmpty())throw UpdateFailure("Certificat vide.")
+ return MessageDigest.getInstance("SHA-256").digest(bytes).hex()
+}
+
+private fun ByteArray.hex()=joinToString(""){"%02x".format(it)}
+
+internal fun verifyStructure(file:File,size:Long){
+ if(!file.isFile || !file.canRead() || file.length()!=size || size !in 1..MAX_APK)
+  throw UpdateFailure("APK illisible ou taille incorrecte.")
+ java.util.zip.ZipFile(file).use{zip->
+  for(name in listOf("AndroidManifest.xml","classes.dex")){
+   if((zip.getEntry(name)?.size ?: 0)<=0)throw UpdateFailure("APK incomplet ou corrompu.")
+  }
+ }
+}
+
+internal fun verifyMetadata(release:Release,name:String?,minSdk:Int,sdk:Int){
+ if(name!=release.versionName)throw UpdateFailure("Nom de version incohérent.")
+ if(release.minSdk !in 1..sdk || minSdk !in 1..sdk)throw UpdateFailure("Version Android incompatible.")
+}
+
+private fun Identity.diagnostic()=certificates.sorted().joinToString(", ",prefix="(${certificates.size}) "){it.take(12)+"…"}
 
 data class Identity(val packageName:String,val code:Long,val certificates:Set<String>)
 fun verifyIdentity(installed:Identity,archive:Identity,announced:Int){
@@ -107,8 +131,8 @@ fun verifyIdentity(installed:Identity,archive:Identity,announced:Int){
   throw UpdateFailure("Cet APK n’appartient pas à WaxyTV.")
  if(archive.code<=installed.code || archive.code!=announced.toLong())
   throw UpdateFailure("Version APK incorrecte ou déjà installée.")
- if(installed.certificates.isEmpty() || installed.certificates!=archive.certificates)
-  throw UpdateFailure("Certificat de signature différent. Installation refusée.")
+ if(installed.certificates.isEmpty() || installed.certificates.any{!it.matches(Regex("[0-9a-f]{64}"))} || installed.certificates!=archive.certificates)
+  throw UpdateFailure("Signature refusée.\nInstallée ${installed.diagnostic()}\nAPK ${archive.diagnostic()}")
 }
 
 const val LATER_MS=12*60*60*1000L

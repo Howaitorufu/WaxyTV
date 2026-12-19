@@ -1,4 +1,4 @@
-# WaxyTV v0.5.2 · Source de référence
+# WaxyTV v0.5.3 · Source de référence
 
 [Consignes de développement et de publication](AGENTS.md) · [Versions téléchargeables](https://github.com/Howaitorufu/WaxyTV/releases)
 
