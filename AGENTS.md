@@ -1,35 +1,19 @@
 # Consignes WaxyTV
 
-Travailler à la racine du projet Android. Le dépôt officiel est [Howaitorufu/WaxyTV](https://github.com/Howaitorufu/WaxyTV), branche `main`.
+```text
+LOCAL FIRST
+BUILD LOCAL
+SIGN LOCAL
+TEST LOCAL
+ARCHIVE LOCAL
+PUIS PUBLICATION GITHUB
+```
 
-## Règles générales
+La référence est `F:\IPTV\Source\WaxyTV`, branche `main`. GitHub synchronise le code validé et distribue l’APK exacte après accord explicite du propriétaire. Toute archive incomplète bloque même le push.
 
-- Sources Android : `app/src/`.
-- Scripts : `tools/`.
-- Ne jamais versionner builds, journaux, clés, secrets, listes IPTV, profils ou données personnelles.
-- Ne jamais publier un APK debug.
-- Package immuable : `fr.waxy.iptv`.
-- Nom installé immuable : `WaxyTV`.
-- Conserver le même certificat de production pour toutes les Stable.
-- Conserver toutes les anciennes Releases publiques.
-
-## Publication
-
-La référence unique est [Publication.MD](Publication.MD). La configuration GitHub/signature est décrite dans [GITHUB_STABLE.md](GITHUB_STABLE.md).
-
-Quand l’utilisateur demande de publier :
-
-1. synchroniser `main` et vérifier la dernière Release ;
-2. augmenter `versionName` et `versionCode` ;
-3. mettre à jour `RELEASE_NOTES.md` et le README si nécessaire ;
-4. lancer tests, compilation, signature et vérifications ;
-5. conserver l’APK signée comme artifact avant toute publication ;
-6. publier la Release sans recompiler l’APK ;
-7. relire l’asset GitHub et utiliser son vrai `browser_download_url` dans `latest.json` ;
-8. déployer GitHub Pages ;
-9. télécharger publiquement l’APK depuis l’URL du manifeste et comparer taille + SHA-256 ;
-10. tester une vraie mise à jour Stable N → N+1.
-
-Ne jamais coder en dur un numéro de run, une PR, une branche temporaire ou une ancienne version dans le pipeline générique.
-
-Ne déclarer la publication terminée qu’après validation de la Release, de l’APK publique et de `latest.json`.
+- Travailler dans ce clone. Sous Windows, préfixer les commandes par `rtk` ou `rtk proxy`. Sources dans `app/src/`, scripts dans `tools/`.
+- Préserver les modifications locales. Comparer les références distantes, les tags et les Releases avant toute synchronisation. Aucun push forcé.
+- Suivre [Publication.MD](Publication.MD) puis [GITHUB_STABLE.md](GITHUB_STABLE.md). Une demande de préparation ne vaut jamais validation de l’APK.
+- WaxyTV, `fr.waxy.iptv`, minSdk 23, certificat permanent. Incrémenter le correctif et le versionCode au-dessus de la dernière stable. Garder les anciennes Releases, leurs fichiers et leurs tags.
+- Examiner diff, index et exclusions. Interdire APK debug, builds, archives, logs, clés, secrets, profils, listes IPTV et données personnelles dans Git. Aucun secret de signature dans Actions.
+- Aucune recompilation pour réparer GitHub ou Pages. Tester la migration N → N+1 avec le fichier archivé avant validation.

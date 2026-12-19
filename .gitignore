@@ -64,3 +64,7 @@ rtk/
 .kotlin/
 captures/
 /archives/
+
+Signing/
+/Releases/
+/Backups/

@@ -1,243 +1,56 @@
-name: WaxyTV - Stable
-
+name: Pages WaxyTV
 on:
   workflow_dispatch:
     inputs:
-      publish:
-        description: Publier la Release et le manifeste Stable
-        type: boolean
-        default: false
-  push:
-    tags:
-      - 'v*.*.*'
-
+      manifest:
+        description: latest.json local vérifié au format compact
+        required: true
+        type: string
 permissions:
   contents: read
-
-concurrency:
-  group: waxytv-stable-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  build:
+  verify:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: stable-signing
-    permissions:
-      contents: read
-    outputs:
-      release_tag: ${{ steps.version.outputs.release_tag }}
-      version_name: ${{ steps.version.outputs.version_name }}
-      manifest_sha256: ${{ steps.metadata.outputs.manifest_sha256 }}
-    env:
-      BT: '34.0.0'
-
     steps:
-      - name: Check production signing configuration
+      - name: Vérifier la dernière Release publique
         env:
-          READY: ${{ secrets.WAXY_KEYSTORE_BASE64 != '' && secrets.WAXY_KEYSTORE_PASSWORD != '' && secrets.WAXY_KEY_ALIAS != '' && secrets.WAXY_KEY_PASSWORD != '' && vars.WAXY_CERT_SHA256 != '' }}
-        run: |
-          if [[ "$READY" != true ]]; then
-            echo "::error::Configure the four signing secrets and WAXY_CERT_SHA256 in stable-signing"
-            exit 1
-          fi
-
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: ''
-
-      - name: Resolve version and install Android SDK
-        id: version
-        shell: bash
+          MANIFEST: ${{ inputs.manifest }}
         run: |
           set -euo pipefail
-          version=$(awk -F"'" '/^[[:space:]]*versionName / {print $2}' app/build.gradle)
-          [[ "$version" =~ ^[0-9]+.[0-9]+.[0-9]+$ ]]
-          tag="v$version"
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            [[ "$GITHUB_REF_NAME" == "$tag" ]]
-          fi
-          echo "version_name=$version" >> "$GITHUB_OUTPUT"
-          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
-          sdkmanager "platforms;android-36" "build-tools;$BT"
-          echo "TOOLS=$ANDROID_HOME/build-tools/$BT" >> "$GITHUB_ENV"
-
-      - name: Unit tests and unsigned release
-        run: |
-          set -euo pipefail
-          bash gradlew --no-daemon clean :app:testMedia3ReleaseUnitTest :app:assembleMedia3Release -PlocalDesignStore=true
-          python3 -c "import glob,xml.etree.ElementTree as ET; counts=[int(ET.parse(f).getroot().get('tests')) for f in glob.glob('app/build/test-results/testMedia3ReleaseUnitTest/*.xml')]; assert counts; print('Tests JVM',sum(counts))"
-          python3 tools/check_recent.py
-          python3 tools/check_publish.py
-          python3 tools/check_migration.py app/build/generated/source/kapt/media3Release/fr/waxy/database/Cache_Impl.java
-          apk=app/build/outputs/apk/media3/release/app-media3-release-unsigned.apk
-          python3 tools/verify_apk.py "$apk" "$TOOLS/aapt"
-          "$TOOLS/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest.txt"
-          grep -Fx "sdkVersion:'23'" "$RUNNER_TEMP/manifest.txt"
-          "$TOOLS/zipalign" -f 4 "$apk" "$RUNNER_TEMP/aligned.apk"
-
-      - name: Sign with permanent certificate
-        shell: bash
-        env:
-          KS_B64: ${{ secrets.WAXY_KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.WAXY_KEYSTORE_PASSWORD }}
-          KS_ALIAS: ${{ secrets.WAXY_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.WAXY_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          umask 077
-          key="$RUNNER_TEMP/waxy-signing.keystore"
-          trap 'rm -f -- "$key"' EXIT
-          test -n "$KS_B64" && test -n "$KS_PASS" && test -n "$KS_ALIAS" && test -n "$KEY_PASS"
-          printf '%s' "$KS_B64" | base64 --decode > "$key"
-          unset KS_B64
-          "$TOOLS/apksigner" sign --ks "$key" --ks-key-alias "$KS_ALIAS"             --ks-pass env:KS_PASS --key-pass env:KEY_PASS             --v1-signing-enabled true --v2-signing-enabled true --v4-signing-enabled false             --out "$RUNNER_TEMP/signed.apk" "$RUNNER_TEMP/aligned.apk"
-
-      - name: Remove temporary keystore
-        if: always()
-        run: rm -f -- "$RUNNER_TEMP/waxy-signing.keystore"
-
-      - name: Verify APK, signing fingerprint and prepare metadata
-        id: metadata
-        env:
-          GH_TOKEN: ${{ github.token }}
-          WAXY_CERT_SHA256: ${{ vars.WAXY_CERT_SHA256 }}
-        run: |
-          set -euo pipefail
-          args=()
-          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" |             jq -r --arg tag "$RELEASE_TAG" '[.[] | select(.draft==false and .prerelease==false and .tag_name!=$tag)][0].tag_name // ""')
-          if [[ -n "$previous" ]]; then
-            previous_asset=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$previous" |               jq -r '[.assets[] | select(.name|endswith(".apk"))] | if length==1 then .[0].name else error("APK precedente absente ou ambigue") end')
-            gh release download "$previous" --repo "$GITHUB_REPOSITORY" -p "$previous_asset" -O "$RUNNER_TEMP/previous.apk"
-            args+=(--previous "$RUNNER_TEMP/previous.apk")
-          fi
-
-          rm -rf dist/update
-          mkdir -p dist/update
-          python3 tools/prepare_update.py "$RUNNER_TEMP/signed.apk" --tools "$TOOLS"             --tag "$RELEASE_TAG" --out dist/update "${args[@]}"
-          python3 tools/verify_apk.py "$RUNNER_TEMP/signed.apk" "$TOOLS/aapt"
-
-          apk=$(find dist/update -maxdepth 1 -type f -name '*.apk' -print -quit)
-          test -n "$apk" && test -s "$apk"
-          python3 tools/check_indicators.py "$apk"
-
-          echo "manifest_sha256=$(sha256sum dist/update/latest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          echo "Prepared $(basename "$apk")"
-
-      - name: Preserve signed APK and manifest
-        uses: actions/upload-artifact@v4
-        with:
-          name: waxy-signed-${{ github.run_id }}
-          path: |
-            dist/update/*.apk
-            dist/update/latest.json
-          retention-days: 7
-          if-no-files-found: error
-
-  publish:
-    if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.publish)
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      actions: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: waxy-signed-${{ github.run_id }}
-          path: dist/update
-
-      - name: Publish stable GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
-          VERSION_NAME: ${{ needs.build.outputs.version_name }}
-        run: |
-          set -euo pipefail
-
-          apk=$(find dist/update -maxdepth 1 -type f -name '*.apk' -print -quit)
-          test -n "$apk" && test -s "$apk"
-
-          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
-            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs"               -f ref="refs/tags/$RELEASE_TAG" -f sha="$GITHUB_SHA"
-          fi
-
-          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --latest               --title "WaxyTV $RELEASE_TAG" --notes-file RELEASE_NOTES.md
-          else
-            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --latest               --title "WaxyTV $RELEASE_TAG" --notes-file RELEASE_NOTES.md
-          fi
-
-          gh release upload "$RELEASE_TAG" "$apk" --repo "$GITHUB_REPOSITORY" --clobber
-
-          release_json=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG")
-          asset_count=$(printf '%s' "$release_json" | jq '[.assets[] | select(.name|endswith(".apk"))] | length')
-          test "$asset_count" = 1
-
-          asset_name=$(printf '%s' "$release_json" | jq -r '[.assets[] | select(.name|endswith(".apk"))][0].name')
-          asset_url=$(printf '%s' "$release_json" | jq -r '[.assets[] | select(.name|endswith(".apk"))][0].browser_download_url')
-          public_size=$(printf '%s' "$release_json" | jq -r '[.assets[] | select(.name|endswith(".apk"))][0].size')
-
-          local_size=$(stat -c%s "$apk")
-          local_sha=$(sha256sum "$apk" | cut -d' ' -f1)
-          test "$public_size" = "$local_size"
-
-          jq --arg url "$asset_url" --arg sha "$local_sha" --argjson size "$local_size"             '.apkUrl=$url | .sha256=$sha | .size=$size'             dist/update/latest.json > dist/update/latest.public.json
-          mv dist/update/latest.public.json dist/update/latest.json
-
-          echo "Published asset: $asset_name"
-          echo "Public URL: $asset_url"
-
-      - name: Stage latest.json for Pages
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/pages"
-          cp dist/update/latest.json "$RUNNER_TEMP/pages/latest.json"
-
+          printf '%s\n' "$MANIFEST" > manifest.json
+          curl -fsSL "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/latest" -o release.json
+          jq -e --slurpfile m manifest.json '
+            $m[0] as $v | ($m|length)==1 and
+            .tag_name == ("v"+$v.versionName) and .name == ("WaxyTV "+.tag_name) and
+            $v.minSdk == 23 and ($v.versionCode|type)=="number" and
+            ([.assets[] | select(.browser_download_url==$v.apkUrl and
+              .name==("WaxyTV.v"+$v.versionName+".apk") and .size==$v.size and
+              (.digest==null or .digest==("sha256:"+$v.sha256)))] | length)==1' release.json
+          curl -fsSL "$(jq -r .apkUrl manifest.json)" -o public.apk
+          test "$(stat -c%s public.apk)" = "$(jq -r .size manifest.json)"
+          test "$(sha256sum public.apk | cut -d' ' -f1)" = "$(jq -r .sha256 manifest.json)"
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$bt/apksigner" verify --verbose --print-certs public.apk > cert
+          grep -Fx 'Number of signers: 1' cert
+          grep -Fx 'Signer #1 certificate SHA-256 digest: ca52440ac592f7ddc50fff8afe238b92c0585eddcccb58c5b4d2ab841f6b0248' cert
+          grep -E '^Verified using v1 .*: true$' cert
+          grep -E '^Verified using v2 .*: true$' cert
+          "$bt/aapt" dump badging public.apk > info
+          grep -F "package: name='fr.waxy.iptv' versionCode='$(jq -r .versionCode manifest.json)' versionName='$(jq -r .versionName manifest.json)'" info
+          grep -Fx "sdkVersion:'23'" info
+          grep -Fx "application-label:'WaxyTV'" info
+          mkdir pages
+          cp manifest.json pages/latest.json
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: ${{ runner.temp }}/pages
-
-      - name: Deploy GitHub Pages
-        id: deploy
-        uses: actions/deploy-pages@v4
-
-      - name: Verify public manifest and APK
-        env:
-          VERSION_NAME: ${{ needs.build.outputs.version_name }}
-        run: |
-          set -euo pipefail
-
-          for i in {1..30}; do
-            if curl -fsSL --max-time 20 https://howaitorufu.github.io/WaxyTV/latest.json -o latest.json &&
-              test "$(jq -r .versionName latest.json)" = "$VERSION_NAME"; then
-              break
-            fi
-            sleep 10
-          done
-
-          test "$(jq -r .versionName latest.json)" = "$VERSION_NAME"
-          url=$(jq -er .apkUrl latest.json)
-          curl -fsSL --retry 4 --max-time 120 "$url" -o public.apk
-          test "$(stat -c%s public.apk)" = "$(jq -r .size latest.json)"
-          echo "$(jq -r .sha256 latest.json)  public.apk" | sha256sum -c -
+          path: pages
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4

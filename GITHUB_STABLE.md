@@ -1,76 +1,21 @@
-# Configuration GitHub Stable — WaxyTV
-
-La procédure opérationnelle de publication est centralisée dans [Publication.MD](Publication.MD).
-
-Ce fichier décrit uniquement la configuration permanente du dépôt.
-
-## GitHub Pages
-
-Le canal Stable est publié à :
+# Synchronisation et canal stable
 
 ```text
-https://howaitorufu.github.io/WaxyTV/latest.json
+LOCAL FIRST
+BUILD LOCAL
+SIGN LOCAL
+TEST LOCAL
+ARCHIVE LOCAL
+PUIS PUBLICATION GITHUB
 ```
 
-Dans **Settings → Pages**, utiliser **GitHub Actions** comme source.
+La référence est `F:\IPTV\Source\WaxyTV`, branche `main`. GitHub synchronise le code validé et distribue l’APK exacte après accord explicite du propriétaire. Toute archive incomplète bloque même le push.
 
-Le site Pages de ce dépôt est réservé au manifeste de mise à jour.
+Certificat SHA-256 permanent de WaxyTV (fr.waxy.iptv, minSdk 23)
+`ca52440ac592f7ddc50fff8afe238b92c0585eddcccb58c5b4d2ab841f6b0248`
 
-## Environment de signature
-
-Environment :
-
-```text
-stable-signing
-```
-
-Secrets requis :
-
-- `WAXY_KEYSTORE_BASE64`
-- `WAXY_KEYSTORE_PASSWORD`
-- `WAXY_KEY_ALIAS`
-- `WAXY_KEY_PASSWORD`
-
-Variable requise :
-
-- `WAXY_CERT_SHA256`
-
-Empreinte de certificat attendue :
-
-```text
-ca52440ac592f7ddc50fff8afe238b92c0585eddcccb58c5b4d2ab841f6b0248
-```
-
-Ne jamais stocker le keystore, son Base64 ou ses mots de passe dans le dépôt.
-
-## Permissions Actions
-
-Le job de build/signature a besoin au minimum de la lecture du dépôt et de l’accès à l’environment `stable-signing`.
-
-Le job de publication doit disposer selon ses actions de :
-
-- `contents: write` pour la Release ;
-- `actions: read` pour récupérer l’artifact signé ;
-- `pages: write` pour Pages ;
-- `id-token: write` pour le déploiement Pages.
-
-Ajouter `pull-requests: read` uniquement si le workflow interroge réellement une PR. Le pipeline générique ne doit pas dépendre d’un numéro de PR particulier.
-
-## Architecture durable
-
-Conserver deux étapes indépendantes :
-
-1. `build` : tests, compilation, zipalign, signature, vérification, artifact ;
-2. `publish` : téléchargement de l’artifact, Release, manifeste, Pages et vérification publique.
-
-Une panne de publication ne doit pas refaire le build.
-
-Les workflows temporaires créés pour réparer une version particulière doivent être supprimés après résolution.
-
-## Releases
-
-Chaque version possède sa propre Release publique. Ne jamais supprimer les anciennes Releases uniquement pour « nettoyer » le dépôt.
-
-Après upload d’un APK, lire le vrai `browser_download_url` retourné par GitHub et l’utiliser dans `latest.json`.
-
-Voir [Publication.MD](Publication.MD) pour la checklist complète.
+1. Exiger tous les contrôles de [Publication.MD](Publication.MD), un versionCode supérieur et la validation enregistrée. Vérifier le diff, les exclusions et la concordance du commit, du snapshot et du SHA approuvé. Envoyer main sur Howaitorufu/WaxyTV. Lors de la transition, vérifier que le nouveau stable.yml manuel est bien sur main avant de pousser le tag libre vX.Y.Z sur ce commit.
+2. Créer une nouvelle Release publique **WaxyTV vX.Y.Z** avec les notes archivées. Juste avant upload, recalculer SHA-256 et taille de APK/WaxyTV.vX.Y.Z.apk et comparer à la validation. Envoyer ce fichier tel quel. Conserver toutes les Releases, tags et assets antérieurs.
+3. Relire la Release par API et archiver la réponse dans Metadata/github-release.json. Retélécharger sans authentification depuis le vrai `browser_download_url`. Comparer les octets, SHA-256 local, digest GitHub si fourni, SHA téléchargé et les trois tailles. Vérifier signature et versions. Tout écart signifie **publication échouée** et bloque Pages.
+4. Finaliser Metadata/latest.json avec cette URL exacte et les valeurs vérifiées. Dans Actions, lancer le workflow Pages sur main et fournir le JSON compact complet dans manifest. Actions ne compile ni ne signe l’APK officielle. Les tests vidéo peuvent utiliser une build debug.
+5. Relire https://howaitorufu.github.io/WaxyTV/latest.json puis télécharger publiquement son apkUrl et refaire les contrôles. Vérifier la disponibilité de la version précédente. Fournir les liens permanents de la Release et de l’APK. En cas d’incident de distribution, réutiliser le fichier validé sans recompilation. Toute correction applicative publiée reçoit une nouvelle version.

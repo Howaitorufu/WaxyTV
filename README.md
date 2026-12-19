@@ -4,7 +4,7 @@
 
 [Procédure officielle de publication](Publication.MD) · [Configuration GitHub Stable](GITHUB_STABLE.md)
 
-Le script local produit uniquement un APK de test dans dist/update. Le guide de stabilisation 0.4.0 est historique. La publication officielle passe par le workflow Stable.
+Le script local produit uniquement un APK de test dans dist/update. Le guide de stabilisation 0.4.0 est historique. La publication officielle suit [LOCAL FIRST](Publication.MD). Seule l’APK signée, archivée, testée et approuvée localement peut être distribuée.
 [Guide de stabilisation et de validation](STABILISATION.md)
 
 La variante officielle est media3Release. Exécuter `rtk proxy .\gradlew.bat :app:testMedia3ReleaseUnitTest :app:assembleMedia3Release -PlocalDesignStore=true`. Le script build-tv.ps1 concerne les anciens tests platform.
