@@ -54,15 +54,15 @@ class Xtream(private val http:Http,private val p:String,private val access:Acces
  fun authenticate()=http.read(api()){verifyUser(it.reader())}
  // Only try small lists with an explicit uncategorized bucket. Keep the
  // attempt bounded and private so a failed request never pollutes staging.
- private fun filtered(action:String,kind:String,groups:Map<String,String>):List<Entry>? {
-  if(groups.size !in 2..8 || "0" !in groups || "" in groups)return null
+ private fun filtered(action:String,kind:String,authorized:Map<String,String>):List<Entry>? {
+  if(authorized.size !in 2..8 || "0" !in authorized)return null
   val rows=mutableMapOf<String,Entry>()
   try {
-   for(id in groups.keys.sortedBy{it=="0"}){
+   for(id in authorized.keys.sortedBy{it=="0"}){
     val before=rows.size
     array(action,id){o->
      if(rows.size>=1000 || o.field("category_id").trim()!=id)throw Problem("Filtre incohérent")
-     val e=parse(o,kind,groups)
+     val e=parse(o,kind,authorized)
      if(rows.put(e.id,e)!=null)throw Problem("Doublon")
     }
     if(rows.size==before)return null
@@ -78,10 +78,12 @@ class Xtream(private val http:Http,private val p:String,private val access:Acces
    progress(kind)
    val groups=mutableMapOf<String,String>()
    val begin=System.nanoTime()
-   array("get_${prefix}_categories"){groups[it.field("category_id").trim()]=it.field("category_name")}
+   array("get_${prefix}_categories"){groups[it.field("category_id").trim()]=it.field("category_name").trim()}
+   val hasCategoryList=groups.isNotEmpty()
+   val authorized=groups.filter{it.key.isNotEmpty() && it.value.isNotBlank()}
    val loaded=System.nanoTime()
    val action=if(kind==SERIES)"get_series" else "get_${prefix}_streams"
-   val rows=filtered(action,kind,groups)
+   val rows=filtered(action,kind,authorized)
    var received=0
    var kept=0
    if(rows!=null){
@@ -89,19 +91,16 @@ class Xtream(private val http:Http,private val p:String,private val access:Acces
     received=rows.size
     kept=rows.size
    } else {
-    // No usable list means no evidence of exclusion. Missing/blank and
-    // zero are conventional unassigned IDs. Special IDs match literally.
-    val restrict=groups.isNotEmpty()
     array(action){o->
      received++
      val id=o.field("category_id").trim()
-     if(!restrict || (id.isNotEmpty() && id in groups)){
-      emit(parse(o,kind,groups))
+     if(!hasCategoryList || (id.isNotEmpty() && id in authorized)){
+      emit(parse(o,kind,authorized))
       kept++
      }
     }
    }
-   diagnostic("$prefix categories=${groups.size} categoriesMs=${(loaded-begin)/1000000} parCategorie=${rows!=null} reçus=$received conservés=$kept ignorés=${received-kept} importMs=${(System.nanoTime()-loaded)/1000000}")
+   diagnostic("$prefix categoriesRaw=${groups.size} categoriesAuthorized=${authorized.size} categoriesMs=${(loaded-begin)/1000000} parCategorie=${rows!=null} reçus=$received conservés=$kept ignorés=${received-kept} importMs=${(System.nanoTime()-loaded)/1000000}")
   }
  }
  fun details(item:Entry,emit:(Entry)->Unit){

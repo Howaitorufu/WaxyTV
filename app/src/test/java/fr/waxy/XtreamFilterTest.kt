@@ -43,9 +43,9 @@ class XtreamFilterTest {
  """
  @Test fun onlyAllowedRowsReachStagingPerType(){
   sync {when(it){
-   "get_live_categories"->"""[{"category_id":" 1 "}]"""
-   "get_vod_categories"->"""[{"category_id":2}]"""
-   "get_series_categories"->"""[{"category_id":"special"}]"""
+   "get_live_categories"->"""[{"category_id":" 1 ","category_name":"France"}]"""
+   "get_vod_categories"->"""[{"category_id":2,"category_name":"Sports"}]"""
+   "get_series_categories"->"""[{"category_id":"special","category_name":"Special"}]"""
    else->"""[${row(1,"1")},${row(2,"2")},${row(3,"\"special\"")},{"category_id":9}]"""
   }}
   assertEquals(listOf("$LIVE:1","$MOVIE:2","$SERIES:3"),staging.map{it.id})
@@ -53,7 +53,7 @@ class XtreamFilterTest {
  }
  @Test fun unassignedAndEmptyList(){
   sync {when(it){
-   "get_live_categories"->"""[{"category_id":1}]"""
+   "get_live_categories"->"""[{"category_id":1,"category_name":"France"}]"""
    "get_live_streams"->"""[{"stream_id":1},${row(2,"null")},${row(3,"\"\"")},${row(4,"0")},${row(5,"99")}]"""
    "get_vod_streams"->"[${row(6,"99")}]"
    else->"[]"
@@ -63,7 +63,7 @@ class XtreamFilterTest {
  private fun rows(vararg ids:String)=ids.mapIndexed{i,id->row(i+1,"\"$id\"")}.joinToString(",","[","]")
  @Test fun strictFallbackForAllTypes(){
   sync {when{
-   it.endsWith("_categories")->"""[{"category_id":"1"},{"category_id":"2"}]"""
+   it.endsWith("_categories")->"""[{"category_id":"1","category_name":"France"},{"category_id":"2","category_name":"Sports"}]"""
    else->rows("1","2","3","","0")
   }}
   assertEquals(listOf(LIVE,MOVIE,SERIES).flatMap{listOf("$it:1","$it:2")},staging.map{it.id})
@@ -71,19 +71,19 @@ class XtreamFilterTest {
  }
  @Test fun explicitZeroEmptyGroupsAndSpecialIds(){
   sync {when(it){
-   "get_live_categories"->"""[{"category_id":"0"},{"category_id":"1"},{"category_id":"2"}]"""
+   "get_live_categories"->"""[{"category_id":"0","category_name":"Non classé"},{"category_id":"1","category_name":"France"},{"category_id":"2","category_name":"Sports"}]"""
    "get_live_streams"->rows("0")
-   "get_vod_streams"->rows("999","")
-   "get_series_categories"->"""[{"category_id":"special-id"}]"""
+   "get_vod_streams"->rows("999","","0")
+   "get_series_categories"->"""[{"category_id":"special-id","category_name":"Special"}]"""
    "get_series"->rows("special-id","other-id")
    else->"[]"
   }}
   assertTrue("get_live_streams" in calls)
-  assertEquals(listOf("$LIVE:1","$MOVIE:1","$MOVIE:2","$SERIES:1"),staging.map{it.id})
+  assertEquals(listOf("$LIVE:1","$MOVIE:1","$MOVIE:2","$MOVIE:3","$SERIES:1"),staging.map{it.id})
  }
  @Test fun rejectedRowsNeverReachParseOrEmit(){
   sync {when(it){
-   "get_live_categories"->"""[{"category_id":""}]"""
+   "get_live_categories"->"""[{"category_id":"","category_name":"Invalid"}]"""
    // parse requires stream_id, so parsing the first row would fail.
    "get_live_streams"->"""[{"category_id":""},{"stream_id":2,"category_id":"0"}]"""
    else->"[]"
@@ -91,9 +91,40 @@ class XtreamFilterTest {
   assertTrue(staging.isEmpty())
   assertTrue(stats.any{"reçus=2 conservés=0 ignorés=2" in it})
  }
+ @Test fun blankNamesAreRejectedBeforeParseAndEmit(){
+  sync {when(it){
+   "get_live_categories"->"""[{"category_id":"1","category_name":"France"},{"category_id":"99","category_name":""}]"""
+   "get_vod_categories"->"""[{"category_id":"1","category_name":"France"},{"category_id":"99","category_name":"     "}]"""
+   "get_series_categories"->"""[{"category_id":"0","category_name":""},{"category_id":"1","category_name":"France"}]"""
+   "get_series"->rows("0","1")
+   // The missing stream_id would make parse fail.
+   else->"""[{"category_id":"99"},{"stream_id":1,"category_id":"99"},{"stream_id":2,"category_id":"1"}]"""
+  }}
+  assertEquals(listOf("$LIVE:2","$MOVIE:2","$SERIES:2"),staging.map{it.id})
+  assertEquals(3,stats.count{"categoriesRaw=2 categoriesAuthorized=1" in it})
+ }
+ @Test fun allBlankNamesDoNotEnableCompatibility(){
+  sync {when{
+   it.endsWith("_categories")->"""[{"category_id":"1","category_name":""},{"category_id":"2","category_name":""}]"""
+   else->rows("1","2","999","","0")
+  }}
+  assertTrue(staging.isEmpty())
+  assertEquals(3,stats.count{"reçus=5 conservés=0 ignorés=5" in it})
+ }
+ @Test fun filteredRequestsOnlyNamedCategories(){
+  sync {when(it){
+   "get_live_categories"->"""[{"category_id":"0","category_name":"Non classé"},{"category_id":"1","category_name":" France "},{"category_id":"99","category_name":""}]"""
+   "get_live_streams&category_id=1"->"[${row(1,"1")}]"
+   "get_live_streams&category_id=0"->"[${row(2,"0")}]"
+   "get_live_streams&category_id=99"->"[${row(3,"99")}]"
+   else->"[]"
+  }}
+  assertEquals(listOf("get_live_streams&category_id=1","get_live_streams&category_id=0"),calls.filter{it.startsWith("get_live_streams")})
+  assertEquals(listOf("France","Non classé"),staging.map{it.category})
+ }
  private fun filtered(last:String){
   sync {when(it){
-   "get_live_categories"->"""[{"category_id":1},{"category_id":0}]"""
+   "get_live_categories"->"""[{"category_id":1,"category_name":"France"},{"category_id":0,"category_name":"Non classé"}]"""
    "get_live_streams&category_id=1"->"[${row(1,"1")}]"
    "get_live_streams&category_id=0"->last
    "get_live_streams"->"[${row(3,"1")},${row(4,"9")}]"
