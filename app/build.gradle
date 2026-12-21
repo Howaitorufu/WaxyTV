@@ -15,8 +15,8 @@ android {
   applicationId 'fr.waxy.iptv'
   minSdk 23
   targetSdk 34
-  versionCode 16
-  versionName '0.5.5'
+  versionCode 17
+  versionName '0.5.6'
   resValue 'string', 'app_name', "WaxyTV"
   def channel = rootProject.file("stable-channel.txt").text.trim()
   if(channel && !(channel ==~ /https:\/\/[a-zA-Z0-9.\-:]+\/[a-zA-Z0-9_~.\-\/]+/)) throw new GradleException("URL Stable invalide")

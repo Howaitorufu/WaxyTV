@@ -58,7 +58,38 @@ class XtreamFilterTest {
    "get_vod_streams"->"[${row(6,"99")}]"
    else->"[]"
   }}
-  assertEquals(listOf(1,2,3,4,6),staging.map{it.id.substringAfter(':').toInt()})
+  assertEquals(listOf("$MOVIE:6"),staging.map{it.id})
+ }
+ private fun rows(vararg ids:String)=ids.mapIndexed{i,id->row(i+1,"\"$id\"")}.joinToString(",","[","]")
+ @Test fun strictFallbackForAllTypes(){
+  sync {when{
+   it.endsWith("_categories")->"""[{"category_id":"1"},{"category_id":"2"}]"""
+   else->rows("1","2","3","","0")
+  }}
+  assertEquals(listOf(LIVE,MOVIE,SERIES).flatMap{listOf("$it:1","$it:2")},staging.map{it.id})
+  assertEquals(3,stats.count{"reçus=5 conservés=2 ignorés=3" in it})
+ }
+ @Test fun explicitZeroEmptyGroupsAndSpecialIds(){
+  sync {when(it){
+   "get_live_categories"->"""[{"category_id":"0"},{"category_id":"1"},{"category_id":"2"}]"""
+   "get_live_streams"->rows("0")
+   "get_vod_streams"->rows("999","")
+   "get_series_categories"->"""[{"category_id":"special-id"}]"""
+   "get_series"->rows("special-id","other-id")
+   else->"[]"
+  }}
+  assertTrue("get_live_streams" in calls)
+  assertEquals(listOf("$LIVE:1","$MOVIE:1","$MOVIE:2","$SERIES:1"),staging.map{it.id})
+ }
+ @Test fun rejectedRowsNeverReachParseOrEmit(){
+  sync {when(it){
+   "get_live_categories"->"""[{"category_id":""}]"""
+   // parse requires stream_id, so parsing the first row would fail.
+   "get_live_streams"->"""[{"category_id":""},{"stream_id":2,"category_id":"0"}]"""
+   else->"[]"
+  }}
+  assertTrue(staging.isEmpty())
+  assertTrue(stats.any{"reçus=2 conservés=0 ignorés=2" in it})
  }
  private fun filtered(last:String){
   sync {when(it){

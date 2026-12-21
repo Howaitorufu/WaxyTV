@@ -91,11 +91,11 @@ class Xtream(private val http:Http,private val p:String,private val access:Acces
    } else {
     // No usable list means no evidence of exclusion. Missing/blank and
     // zero are conventional unassigned IDs. Special IDs match literally.
-    val restrict=groups.keys.any{it.isNotEmpty()}
+    val restrict=groups.isNotEmpty()
     array(action){o->
      received++
      val id=o.field("category_id").trim()
-     if(!restrict || id.isEmpty() || id=="0" || id in groups){
+     if(!restrict || (id.isNotEmpty() && id in groups)){
       emit(parse(o,kind,groups))
       kept++
      }
