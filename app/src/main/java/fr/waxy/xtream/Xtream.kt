@@ -74,6 +74,8 @@ class Xtream(private val http:Http,private val p:String,private val access:Acces
   val start=System.nanoTime()
   if(!validated)authenticate()
   diagnostic(if(validated)"auth=prévalidée" else "authMs=${(System.nanoTime()-start)/1000000}")
+  val separator=Regex("""^\s*#{3,}\s*(.+?)\s*#{3,}\s*$""")
+  val sectionByCategory=mutableMapOf<String,String>()
   for((kind,prefix) in listOf(LIVE to "live",MOVIE to "vod",SERIES to "series")){
    progress(kind)
    val groups=mutableMapOf<String,String>()
@@ -83,7 +85,10 @@ class Xtream(private val http:Http,private val p:String,private val access:Acces
    val authorized=groups.filter{it.key.isNotEmpty() && it.value.isNotBlank()}
    val loaded=System.nanoTime()
    val action=if(kind==SERIES)"get_series" else "get_${prefix}_streams"
-   val rows=filtered(action,kind,authorized)
+   // Live section boundaries depend on the order of the global response.
+   val rows=if(kind==LIVE)null else filtered(action,kind,authorized)
+   var separators=0
+   var arabicIgnored=0
    var received=0
    var kept=0
    if(rows!=null){
@@ -94,13 +99,25 @@ class Xtream(private val http:Http,private val p:String,private val access:Acces
     array(action){o->
      received++
      val id=o.field("category_id").trim()
-     if(!hasCategoryList || (id.isNotEmpty() && id in authorized)){
-      emit(parse(o,kind,authorized))
-      kept++
+     if(hasCategoryList && (id.isEmpty() || id !in authorized))return@array
+     if(kind==LIVE){
+      val marker=separator.matchEntire(o.field("name"))
+      if(marker!=null){
+       sectionByCategory[id]=marker.groupValues[1].trim().uppercase()
+       separators++
+       return@array
+      }
+      if(sectionByCategory[id]=="ARABIC"){
+       arabicIgnored++
+       return@array
+      }
      }
+     emit(parse(o,kind,authorized))
+     kept++
     }
    }
-   diagnostic("$prefix categoriesRaw=${groups.size} categoriesAuthorized=${authorized.size} categoriesMs=${(loaded-begin)/1000000} parCategorie=${rows!=null} reçus=$received conservés=$kept ignorés=${received-kept} importMs=${(System.nanoTime()-loaded)/1000000}")
+   val sections=if(kind==LIVE)" pseudoSeparateurs=$separators pseudoArabicIgnores=$arabicIgnored" else ""
+   diagnostic("$prefix categoriesRaw=${groups.size} categoriesAuthorized=${authorized.size} categoriesMs=${(loaded-begin)/1000000} parCategorie=${rows!=null} reçus=$received conservés=$kept ignorés=${received-kept}$sections importMs=${(System.nanoTime()-loaded)/1000000}")
   }
  }
  fun details(item:Entry,emit:(Entry)->Unit){
