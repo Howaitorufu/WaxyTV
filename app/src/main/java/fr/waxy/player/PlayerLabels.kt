@@ -11,7 +11,6 @@ internal val Motor.compact get()=when(this){
 }
 
 internal val formats=linkedMapOf("Fit" to "Ajuster","Fill" to "Remplir","Zoom" to "Zoom","16:9" to "16:9","4:3" to "4:3")
-
 internal fun languageLabel(raw:String):String=when(raw.trim().lowercase().replace('_','-')){
  "fr","fra","fre","fr-fr","french","french - [french]"->"Français"
  "fr-ca","french (canadian)","french (canadian) - [french]","french (canada)"->"Français (Canada)"

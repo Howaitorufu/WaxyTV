@@ -1,6 +1,7 @@
 package fr.waxy
 
 import fr.waxy.player.*
+import fr.waxy.settings.validatedVideoMode
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -12,6 +13,12 @@ class PlayerLabelsTest {
   assertEquals("Ajuster",formats["Fit"])
   assertEquals("Remplir",formats["Fill"])
   assertEquals(listOf("Fit","Fill","Zoom","16:9","4:3"),formats.keys.toList())
+ }
+ @Test fun videoModeDefaultsAndValidates(){
+  assertEquals("Fill",validatedVideoMode(null))
+  assertEquals("Fill",validatedVideoMode(""))
+  for(mode in listOf("Fill","Fit","Zoom","16:9","4:3"))assertEquals(mode,validatedVideoMode(mode))
+  assertEquals("Fill",validatedVideoMode("broken"))
  }
  @Test fun languageNames(){
   assertEquals("Français (Canada)",languageLabel("French (Canadian) - [French]"))

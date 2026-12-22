@@ -10,6 +10,7 @@ class Options(context:Context){
  var autoNext by mutableStateOf(prefs.getBoolean("autoNext",true))
  var quality by mutableStateOf(prefs.getString("quality","Automatique") ?: "Automatique")
  var motor by mutableStateOf(Motor.values().find{it.name==prefs.getString("motor",null)} ?: Motor.AUTO)
+ var videoMode by mutableStateOf(validatedVideoMode(prefs.getString("videoMode",null)))
  var active by mutableStateOf(prefs.getString("profile","").orEmpty())
  var light by mutableStateOf(prefs.getBoolean("light",false))
  var adult by mutableStateOf(prefs.getBoolean("adult",false))
@@ -21,6 +22,6 @@ class Options(context:Context){
  fun save(){
   prefs.edit().putBoolean("lowPower",lowPower).putBoolean("autoNext",autoNext).putString("quality",quality).putString("motor",motor.name).putBoolean("instant",instant).putString("profile",active).putBoolean("light",light).putBoolean("adult",adult)
    .putBoolean("start",start).putBoolean("reverse",reverse).putInt("timeout",timeout)
-   .putInt("buffer",buffer).apply()
+   .putInt("buffer",buffer).putString("videoMode",validatedVideoMode(videoMode)).apply()
  }
 }

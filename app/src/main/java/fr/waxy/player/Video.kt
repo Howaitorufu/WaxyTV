@@ -20,6 +20,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import fr.waxy.domain.*
 import fr.waxy.presentation.*
+import fr.waxy.settings.validatedVideoMode
 import kotlinx.coroutines.*
 
 @Composable fun Video(vm:Model,card:Card){
@@ -61,7 +62,7 @@ import kotlinx.coroutines.*
   attempt=0
   generation++
  }
- var mode by remember{mutableStateOf("Fit")}
+ var mode by remember{mutableStateOf(validatedVideoMode(vm.options.videoMode))}
  var controls by remember{mutableStateOf(true)}
  var interaction by remember{mutableIntStateOf(0)}
 
@@ -221,7 +222,7 @@ import kotlinx.coroutines.*
      PlayerMenu(panel,mode,motor,tracks(),vm.report,show={
       if(it==null)audio=""
       sheet=it
-     },format={mode=it},
+      },format={value->mode=validatedVideoMode(value);vm.options.videoMode=mode;vm.options.save()},
       switch={target->
        if(ready&&!failed&&!live)pos=engine.position
        switchMotor(target,pos,true)
