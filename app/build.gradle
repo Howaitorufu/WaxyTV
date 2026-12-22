@@ -15,8 +15,8 @@ android {
   applicationId 'fr.waxy.iptv'
   minSdk 23
   targetSdk 34
-  versionCode 19
-  versionName '0.5.8'
+  versionCode 20
+  versionName '0.5.9'
   resValue 'string', 'app_name', "WaxyTV"
   def channel = rootProject.file("stable-channel.txt").text.trim()
   if(channel && !(channel ==~ /https:\/\/[a-zA-Z0-9.\-:]+\/[a-zA-Z0-9_~.\-\/]+/)) throw new GradleException("URL Stable invalide")
@@ -47,6 +47,7 @@ dependencies {
  implementation 'io.coil-kt:coil-compose:2.5.0'
  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
  ['exoplayer','exoplayer-hls','exoplayer-dash','ui'].each { media3Implementation "androidx.media3:media3-${it}:1.11.1" }
+ media3Implementation "org.videolan.android:libvlc-all:3.7.8"
  testImplementation 'junit:junit:4.13.2'
 }
 

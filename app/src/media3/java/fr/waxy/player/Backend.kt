@@ -24,7 +24,13 @@ class Backend:PlayerEngine {
  override val position get()=player?.currentPosition ?: 0L
  override val duration get()=player?.duration?.coerceAtLeast(0) ?: 0L
  override val running get()=player?.isPlaying==true
- override val info get()=player?.videoSize?.let{"${it.width} × ${it.height} · Media3"}.orEmpty()
+ override val info get()=player?.let { ex->
+  val size=ex.videoSize
+  val format=ex.videoFormat
+  val resolution=if(size.width>0 && size.height>0)"${size.width} × ${size.height}" else "—"
+  val details=videoDetails(format?.sampleMimeType,format?.codecs,format?.colorInfo?.colorTransfer)
+  listOfNotNull(resolution,"Media3",details.takeIf{it.isNotEmpty()}).joinToString(" · ")
+ }.orEmpty()
  override var caption=""
  override fun start(view:SurfaceView,url:String,at:Long,timeout:Int,buffer:Int,ready:()->Unit,end:()->Unit,error:()->Unit){
   val source=DefaultHttpDataSource.Factory().setConnectTimeoutMs(timeout*1000).setReadTimeoutMs(timeout*1000)
@@ -84,5 +90,24 @@ class Backend:PlayerEngine {
 }
 
 const val hasMedia3=true
+
+internal fun videoDetails(mime:String?,codecs:String?,transfer:Int?):String {
+ val tags=codecs.orEmpty().lowercase().split(",").map{it.trim().substringBefore(".")}
+ val codec=when {
+  mime=="video/dolby-vision" || tags.any{it in setOf("dvhe","dvh1","dvav","dva1","dav1")}->return "Dolby Vision"
+  mime=="video/hevc" || tags.any{it=="hev1" || it=="hvc1"}->"HEVC"
+  mime=="video/avc" || tags.any{it=="avc1" || it=="avc3"}->"AVC"
+  mime=="video/av01" || "av01" in tags->"AV1"
+  else->mime?.removePrefix("video/")
+ }
+ val color=when(transfer){
+  C.COLOR_TRANSFER_SDR->"SDR"
+  C.COLOR_TRANSFER_ST2084->"HDR10/PQ"
+  C.COLOR_TRANSFER_HLG->"HLG"
+  else->null
+ }
+ return listOfNotNull(codec,color).joinToString(" · ")
+}
+
 @androidx.media3.common.util.UnstableApi
 fun exoPlayer():PlayerEngine=Backend()

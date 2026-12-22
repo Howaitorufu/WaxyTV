@@ -53,12 +53,14 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
  var resume by remember{mutableLongStateOf(if(live)0 else card.position)}
  var attempt by remember{mutableIntStateOf(0)}
  var generation by remember{mutableIntStateOf(0)}
- var motor by remember{mutableStateOf(vm.options.motor.resolve(hasMedia3))}
+ val engines=remember{availableEngines()}
+ var motor by remember{mutableStateOf(vm.options.motor.resolve(hasMedia3,hasVlc))}
  var automatic by remember{mutableStateOf(vm.options.motor==Motor.AUTO)}
  var previousError by remember{mutableStateOf("—")}
- fun switchMotor(){
-  automatic=false
-  motor=if(motor==Motor.EXO)Motor.ANDROID else Motor.EXO
+ fun switchMotor(target:Motor,position:Long,manual:Boolean){
+  if(manual)automatic=false
+  resume=resumeAt(live,position)
+  motor=target
   attempt=0
   generation++
  }
@@ -67,18 +69,20 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
  var interaction by remember{mutableIntStateOf(0)}
 
  key(generation){
+  val next=engines.fallback(motor)
+  val manualTarget=next ?: engines.first()
   val engine=remember{newEngine(motor)}
   if(engine==null){
    LaunchedEffect(Unit){
     vm.record(Report(motor=motor.label,state="Erreur",error="INIT_FAILED"))
     previousError="INIT_FAILED"
-    if(automatic && motor==Motor.EXO)switchMotor()
+    if(automatic && next!=null)switchMotor(next,resume,false)
     else retryDelay(attempt)?.let{delay(it);attempt++;generation++}
    }
    Box(Modifier.fillMaxSize().background(Color.Black),contentAlignment=Alignment.Center){
     Column{
      Action("Réessayer"){attempt=0;generation++}
-     if(hasMedia3)Action("Essayer l’autre lecteur"){switchMotor()}
+     if(engines.size>1)Action("Passer à ${manualTarget.label}"){switchMotor(manualTarget,resume,true)}
      Action("Lecteur indisponible · Fermer"){vm.playing=null}
     }
    }
@@ -126,7 +130,7 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
   LaunchedEffect(engine){
    try {
     val url=withContext(Dispatchers.IO){vm.vault.open(item.url)}
-    val motorName=if(engine is PlatformPlayer)Motor.ANDROID.label else Motor.EXO.label
+    val motorName=motor.label
     vm.record(Report(motor=motorName,type=redactUrl(url),state="Préparation",error=previousError))
     val watchdog=Watchdog(start,vm.options.timeout*1000L)
     val firstFrame=FirstFrameGuard()
@@ -152,7 +156,7 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
       if(failed)break
       if(ticks%10==0)save()
       if(ticks==1 || ticks%6==0 || vm.report.state=="Prêt"){
-       val snapshot=vm.report.copy(decoder=engine.decoder,resolution=info.substringBefore(" ·"),streams=runCatching{engine.streams()}.getOrDefault(Streams()),
+       val snapshot=vm.report.copy(decoder=engine.decoder,resolution=info,streams=runCatching{engine.streams()}.getOrDefault(Streams()),
         state=if(paused)"Pause" else if(running)"Lecture" else "Chargement")
        if(vm.report!=snapshot)vm.record(snapshot)
       }
@@ -168,9 +172,8 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
   LaunchedEffect(failed,ended){
    if(failed||ended)controls=true
    if(ended)vm.record(vm.report.copy(state="Terminé"))
-   if(failed && engine !is PlatformPlayer && automatic){
-    resume=if(live)0 else pos
-    switchMotor()
+   if(failed && automatic && next!=null){
+    switchMotor(next,pos,false)
    }
    else if(failed)retryDelay(attempt)?.let{delay(it);attempt++;restart()}
   }
@@ -212,9 +215,9 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
       Action(if(running)"Pause" else "Lire",mod=Modifier.focusWhenPlaced()){if(ended||failed)restart() else toggle()}
       if(live)Action("+"){vm.zap(1)} else Action("+15 s"){engine.seek(pos+15000)}
       Action(mode){val modes=listOf("Fit","Fill","Zoom","16:9","4:3");mode=modes[(modes.indexOf(mode)+1)%5]}
-      if(hasMedia3 && failed)Action("Essayer l’autre lecteur"){
-       resume=if(live)0 else pos
-       switchMotor()
+      if(engines.size>1)Action("Passer à ${manualTarget.label}"){
+       if(ready&&!failed&&!live)pos=engine.position
+       switchMotor(manualTarget,pos,true)
       }
       Action(if(failed)"Réessayer" else "Relancer"){attempt=0;restart()}
       if(ready&&!failed)runCatching{engine.tracks()}.getOrDefault(emptyList()).forEach{(label,select)->Action(label){runCatching{select()}}}

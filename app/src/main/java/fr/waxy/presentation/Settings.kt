@@ -71,8 +71,8 @@ import androidx.compose.foundation.lazy.grid.*
   }
   Heading("Lecteur")
   Row(Modifier.horizontalScroll(rememberScrollState())){
-   Motor.values().forEach { m ->
-    if(m!=Motor.EXO || hasMedia3) WaxyButton(m.label,o.motor==m){o.motor=m;o.save()}
+   (listOf(Motor.AUTO)+availableEngines()).forEach { m ->
+    WaxyButton(m.label,o.motor==m){o.motor=m;o.save()}
    }
   }
   if(!hasMedia3)Text("Media3 / ExoPlayer indisponible dans cet APK · MediaPlayer actif",color=muted)

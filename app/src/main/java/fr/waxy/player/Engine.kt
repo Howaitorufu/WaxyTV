@@ -21,13 +21,31 @@ interface PlayerEngine {
 }
 
 enum class Motor(val label:String){
- AUTO("Automatique — recommandé"), EXO("Media3 / ExoPlayer"), ANDROID("Android MediaPlayer");
- fun resolve(available:Boolean):Motor=if(this==ANDROID||!available)ANDROID else EXO
+ AUTO("Automatique — recommandé"), EXO("Media3 / ExoPlayer"), VLC("VLC / LibVLC"), ANDROID("Android MediaPlayer");
+ fun resolve(available:Boolean,vlc:Boolean=false):Motor {
+  val engines=availableEngines(available,vlc)
+  return if(this in engines)this else engines.first()
+ }
 }
 
-fun newEngine(choice:Motor):PlayerEngine? {
- if(choice.resolve(hasMedia3)==Motor.EXO){
-  return try{exoPlayer()}catch(_:RuntimeException){null}catch(_:LinkageError){null}
- }
- return try{PlatformPlayer()}catch(_:RuntimeException){null}
+fun availableEngines(media3:Boolean=hasMedia3,vlc:Boolean=hasVlc)=buildList {
+ if(media3)add(Motor.EXO)
+ if(vlc)add(Motor.VLC)
+ add(Motor.ANDROID)
 }
+
+fun List<Motor>.fallback(current:Motor):Motor? {
+ val index=indexOf(current)
+ return if(index<0)null else getOrNull(index+1)
+}
+
+fun resumeAt(live:Boolean,position:Long)=if(live)0L else position.coerceAtLeast(0)
+
+fun newEngine(choice:Motor):PlayerEngine? = try {
+ when(choice.resolve(hasMedia3,hasVlc)){
+  Motor.EXO->exoPlayer()
+  Motor.VLC->vlcPlayer()
+  Motor.ANDROID->PlatformPlayer()
+  Motor.AUTO->null
+ }
+}catch(_:RuntimeException){null}catch(_:LinkageError){null}
