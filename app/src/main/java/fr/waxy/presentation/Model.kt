@@ -161,7 +161,7 @@ class Model(app:Application):AndroidViewModel(app){
   viewModelScope.launch {
    val now=System.currentTimeMillis()
    if(now<options.kidsPinBlockedUntil){status="Réessayez dans ${(options.kidsPinBlockedUntil-now+999)/1000} s";done(false);return@launch}
-   val valid=withContext(Dispatchers.IO){runCatching{vault.open(options.kidsPinEncrypted)==pin}.getOrDefault(false)}
+   val valid=withContext(Dispatchers.IO){runCatching{pinMatches(pin,vault.open(options.kidsPinEncrypted))}.getOrDefault(false)}
    if(valid){options.kidsPinFailures=0;options.kidsPinBlockedUntil=0L}
    else {
     options.kidsPinFailures++

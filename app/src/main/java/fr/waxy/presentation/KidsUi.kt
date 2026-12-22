@@ -1,12 +1,15 @@
 package fr.waxy.presentation
 
 import androidx.activity.compose.BackHandler
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -14,9 +17,9 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Dialog
@@ -25,28 +28,81 @@ import fr.waxy.domain.*
 import kotlinx.coroutines.flow.*
 
 @Composable fun KidsPinDialog(setup:Boolean,onDismiss:()->Unit,onSubmit:(String)->Unit,errorMessage:String=""){
- var pin by remember{mutableStateOf("")}
- var confirmation by remember{mutableStateOf("")}
- var error by remember{mutableStateOf("")}
- Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false)){
-  Column(Modifier.widthIn(max=480.dp).fillMaxWidth(.9f).clip(RoundedCornerShape(28.dp)).background(Color(0xff202942)).border(1.dp,Color(0xff9d8bff),RoundedCornerShape(28.dp)).padding(24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-   Text(if(setup)"Code parental WaxyTV" else "Autorisation parentale",fontSize=25.sp,fontWeight=FontWeight.Bold,color=Color.White)
-   Text(if(setup)"Choisissez un code de 4 à 8 chiffres pour protéger la sortie de l’espace Enfant." else "Saisissez le code parental pour quitter l’espace Enfant.",color=Color(0xffd5daf0))
-   OutlinedTextField(pin,{pin=it.filter(Char::isDigit).take(8)},Modifier.fillMaxWidth().focusWhenPlaced(),singleLine=true,label={Text(if(setup)"Nouveau code" else "Code parental")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.NumberPassword),visualTransformation=PasswordVisualTransformation())
-   if(setup)OutlinedTextField(confirmation,{confirmation=it.filter(Char::isDigit).take(8)},Modifier.fillMaxWidth(),singleLine=true,label={Text("Confirmer le code")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.NumberPassword),visualTransformation=PasswordVisualTransformation())
-   if(error.isNotBlank()||errorMessage.isNotBlank())Text(error.ifBlank{errorMessage},color=Color(0xffffa2a2))
-   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-    WaxyButton("Annuler",click=onDismiss)
-    WaxyButton(if(setup)"Enregistrer" else "Valider",true){
-     error=when{
-      pin.length !in 4..8->"Utilisez 4 à 8 chiffres."
-      setup&&pin!=confirmation->"Les deux codes ne correspondent pas."
-      else->""
-     }
-     if(error.isBlank())onSubmit(pin)
+ var state by remember(setup){mutableStateOf(PinEntryState(setup))}
+ var error by remember(setup){mutableStateOf("")}
+ val configuration=LocalConfiguration.current
+ val context=LocalContext.current
+ val television=remember(context,configuration.uiMode){
+  context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+   (configuration.uiMode and Configuration.UI_MODE_TYPE_MASK)==Configuration.UI_MODE_TYPE_TELEVISION
+ }
+ val firstKey=remember{FocusRequester()}
+ LaunchedEffect(television){
+  if(television){withFrameNanos{};runCatching{firstKey.requestFocus()}}
+ }
+ LaunchedEffect(errorMessage){if(errorMessage.isNotBlank())state=state.copy(entered="")}
+ fun dismiss(){state=state.dismiss();onDismiss()}
+ if(state.open)Dialog(onDismissRequest={dismiss()},properties=DialogProperties(
+  usePlatformDefaultWidth=false,dismissOnBackPress=true,dismissOnClickOutside=false
+ )){
+  Column(Modifier.widthIn(max=480.dp).fillMaxWidth(.9f).clip(RoundedCornerShape(28.dp))
+   .background(Color(0xff202942)).border(2.dp,Color(0xff9d8bff),RoundedCornerShape(28.dp))
+   .padding(24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+   val title=when(state.step){PinEntryStep.CREATE->"Créer un code parental";PinEntryStep.CONFIRM->"Confirmer le code";PinEntryStep.VERIFY->"Autorisation parentale"}
+   Text(title,fontSize=25.sp,fontWeight=FontWeight.Bold,color=Color.White)
+   Text(when(state.step){
+    PinEntryStep.CREATE->"Choisissez un code de 4 à 8 chiffres pour protéger la sortie de l’espace Enfant."
+    PinEntryStep.CONFIRM->"Saisissez une nouvelle fois le même code."
+    PinEntryStep.VERIFY->"Saisissez le code parental pour quitter l’espace Enfant."
+   },color=Color(0xffd5daf0))
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center){
+    repeat(PinEntryState.MAX_PIN_LENGTH){index->
+     Text(if(index<state.entered.length)"●" else "○",Modifier.padding(horizontal=5.dp),
+      color=if(index<state.entered.length)Color(0xffffd477) else Color(0xff8790a8),fontSize=24.sp,fontWeight=FontWeight.Bold)
     }
    }
+   val shownError=error.ifBlank{errorMessage}
+   if(shownError.isNotBlank())Text(shownError,color=Color(0xffffa2a2),fontWeight=FontWeight.SemiBold)
+   val keys=listOf(listOf("1","2","3"),listOf("4","5","6"),listOf("7","8","9"),listOf("Effacer","0","Valider"))
+   keys.forEachIndexed{row,values->
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+     values.forEachIndexed{column,key->
+      val canSubmit=key!="Valider" || state.entered.length in PinEntryState.MIN_PIN_LENGTH..PinEntryState.MAX_PIN_LENGTH
+      PinPadButton(key,Modifier.weight(1f),enabled=canSubmit,
+       requester=if(row==0&&column==0)firstKey else null){
+        error=""
+        when(key){
+         "Effacer"->state=state.erase()
+         "Valider"->when(val result=state.submit()){
+          PinSubmission.InvalidLength->error="Utilisez 4 à 8 chiffres."
+          is PinSubmission.Confirm->{state=result.next;error=""}
+          is PinSubmission.Mismatch->{state=result.next;error="Les deux codes ne correspondent pas."}
+          is PinSubmission.Accepted->onSubmit(result.pin)
+         }
+         else->state=state.digit(key.single())
+        }
+       }
+     }
+    }
+   }
+   WaxyButton("Annuler",mod=Modifier.align(Alignment.CenterHorizontally),click={dismiss()})
   }
+ }
+}
+
+@Composable private fun PinPadButton(label:String,mod:Modifier=Modifier,enabled:Boolean=true,
+ requester:FocusRequester?=null,onClick:()->Unit){
+ var focused by remember{mutableStateOf(false)}
+ val scale by animateFloatAsState(if(focused)1.06f else 1f,tween(120),label="pin-focus")
+ val shape=RoundedCornerShape(18.dp)
+ val focusMod=if(requester==null)Modifier else Modifier.focusRequester(requester)
+ Box(mod.then(focusMod).height(54.dp).scale(scale).clip(shape)
+  .background(if(focused)Color(0xff7665d8) else Color(0xff303951))
+  .border(if(focused)3.dp else 1.dp,if(focused)Color(0xffffd477) else Color(0xff68728b),shape)
+  .onFocusChanged{focused=it.isFocused}
+  .clickable{if(enabled)onClick()},contentAlignment=Alignment.Center){
+  Text(label,color=if(enabled)Color.White else Color(0xff8790a8),fontSize=if(label.length==1)25.sp else 17.sp,
+   fontWeight=FontWeight.Bold,maxLines=1)
  }
 }
 
