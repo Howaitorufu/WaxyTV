@@ -77,6 +77,20 @@ import androidx.compose.foundation.lazy.grid.*
   }
   if(!hasMedia3)Text("Media3 / ExoPlayer indisponible dans cet APK · MediaPlayer actif",color=muted)
   Heading("Lecture")
+  Heading("Famille")
+  WaxyCard(Modifier.fillMaxWidth().padding(4.dp),click={
+   if(o.kidsMode){vm.setKidsMode(false)}
+   else if(vm.hasKidsPin)vm.setKidsMode(true)
+   else confirm="kids-pin"
+  }){
+   Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically){
+    Text("👦  Espace Enfant",Modifier.weight(1f),fontWeight=FontWeight.Bold)
+    Text(if(o.kidsMode)"ACTIF" else "Configurer")
+   }
+  }
+  if(confirm=="kids-pin")KidsPinDialog(setup=true,onDismiss={confirm=""},onSubmit={pin->
+   vm.configureKidsPin(pin){confirm=""}
+  })
   WaxyButton("Qualité préférée · "+o.quality){
    o.quality=preferences[(preferences.indexOf(o.quality)+1)%preferences.size]
    o.save()
@@ -113,7 +127,7 @@ import androidx.compose.foundation.lazy.grid.*
   Heading("Données du profil")
   WaxyButton("Vider le catalogue et le guide"){confirm="cache"}
   WaxyButton("Supprimer ce profil"){confirm="profil"}
-  if(confirm!="")CompositionLocalProvider(LocalFocusMemory provides null){AlertDialog(onDismissRequest={confirm=""},title={Text(if(confirm=="profil")"Supprimer ${p.name} et son historique ?" else "Vider le cache de ${p.name} ?")},
+  if(confirm=="profil"||confirm=="cache")CompositionLocalProvider(LocalFocusMemory provides null){AlertDialog(onDismissRequest={confirm=""},title={Text(if(confirm=="profil")"Supprimer ${p.name} et son historique ?" else "Vider le cache de ${p.name} ?")},
     confirmButton={WaxyButton("Confirmer"){if(!vm.busy){vm.clear(p,confirm=="profil");confirm=""}}},
     dismissButton={WaxyButton("Annuler"){confirm=""}})}
  }

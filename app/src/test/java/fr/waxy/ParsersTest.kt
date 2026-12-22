@@ -29,6 +29,7 @@ one.m3u8""".byteInputStream(),"p","https://example.invalid/list",list::add)
   val x=Xtream(Http(5),"p",Access("https://example.invalid","a/b","&"))
   val e=x.parse(JsonParser.parseString("""{"stream_id":7,"category_id":3,"name":"A"}""").asJsonObject,LIVE,mapOf("3" to "Group"))
   assertEquals("Group",e.category)
+  assertEquals("3",e.categoryId)
   assertTrue(e.url.endsWith("/a%2Fb/&/7.ts"))
   assertTrue(x.api().contains("password=%26"))
  }

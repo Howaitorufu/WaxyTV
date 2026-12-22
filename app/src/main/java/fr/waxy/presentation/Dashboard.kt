@@ -36,6 +36,7 @@ private val shelves=listOf(
  Suggest(feature ?: rows.firstNotNullOfOrNull{it.second.firstOrNull()})
  if(style.hero==Hero.None){
   LazyColumn(Modifier.fillMaxSize()){
+   item{WaxyButton("👦  Espace Enfant",true){if(vm.hasKidsPin)vm.setKidsMode(true) else select(PREF)}}
    item{WaxyButton("Historique"){select(HISTORY)}}
    rows.filter{it.second.isNotEmpty()}.forEach{(s,cards)->
     item{Heading(s.title)}
@@ -53,6 +54,7 @@ private val shelves=listOf(
  LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(bottom=32.dp)){
   item {
    Row(Modifier.horizontalScroll(rememberScrollState())){
+    WaxyButton("👦  Espace Enfant"){if(vm.hasKidsPin)vm.setKidsMode(true) else select(PREF)}
     if(design!=AppDesign.Cinema)WaxyButton("▶   Direct",true){select(LIVE)}
     WaxyButton("Films",design==AppDesign.Cinema){select(MOVIE)}
     WaxyButton("Séries"){select(SERIES)}

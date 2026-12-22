@@ -49,7 +49,7 @@ class Xtream(private val http:Http,private val p:String,private val access:Acces
    added=o.field("added").toLongOrNull() ?: 0,
    rating=o.field("rating").toDoubleOrNull() ?: 0.0,
    archive=if(o.field("tv_archive")=="1")o.field("tv_archive_duration").toIntOrNull()?.coerceIn(0,365) ?: 0 else 0,
-   backdrop=backdrop(o),number=o.field("num").toIntOrNull() ?: 0)
+   backdrop=backdrop(o),number=o.field("num").toIntOrNull() ?: 0,categoryId=o.field("category_id").trim())
  }
  fun authenticate()=http.read(api()){verifyUser(it.reader())}
  // Only try small lists with an explicit uncategorized bucket. Keep the
@@ -135,7 +135,7 @@ class Xtream(private val http:Http,private val p:String,private val access:Acces
      emit(Entry(p,"ep:$id","S$season · E$n  "+ep.field("title"),EP,"Saison $season",
       stream("series",id,ep.field("container_extension").ifBlank{"mp4"}),ep.get("info")?.takeIf{it.isJsonObject}?.asJsonObject?.field("movie_image").orEmpty().ifBlank{item.image},
       info=ep.get("info")?.takeIf{it.isJsonObject}?.let{metadata(it.asJsonObject)}.orEmpty(),
-      parent=item.id,adult=item.adult,number=(season.toIntOrNull() ?: 0)*10000+n))
+      parent=item.id,adult=item.adult,number=(season.toIntOrNull() ?: 0)*10000+n,categoryId=item.categoryId))
     }
    }
   }

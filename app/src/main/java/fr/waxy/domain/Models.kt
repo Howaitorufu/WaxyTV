@@ -6,14 +6,17 @@ import androidx.room.*
 data class Profile(@PrimaryKey val id:String, val name:String,val type:String,val secret:String,val updated:Long=0,@ColumnInfo(defaultValue="0") val guideUpdated:Long=0)
 data class Access(val url:String,val user:String="",val password:String="",val guide:String="")
 
-@Entity(primaryKeys=["profile","id"], indices=[Index("profile","kind","category"),Index("profile","parent"),Index("profile","title")])
+@Entity(primaryKeys=["profile","id"], indices=[Index("profile","kind","category"),Index("profile","kind","categoryId"),Index("profile","parent"),Index("profile","title")])
 data class Entry(val profile:String,val id:String,val title:String,val kind:String,
  val category:String="",val url:String="",val image:String="",val channel:String="",
  val info:String="",val parent:String="",val adult:Boolean=false,val number:Int=0,
  @ColumnInfo(defaultValue="0") val added:Long=0,
  @ColumnInfo(defaultValue="0") val rating:Double=0.0,
  @ColumnInfo(defaultValue="0") val archive:Int=0,
- @ColumnInfo(defaultValue="''") val backdrop:String="")
+ @ColumnInfo(defaultValue="''") val backdrop:String="",
+ @ColumnInfo(defaultValue="''") val categoryId:String="")
+
+data class CategoryRef(val categoryId:String,val name:String)
 
 @Entity(primaryKeys=["profile","channel","start"],indices=[Index("profile","start")])
 data class Show(val profile:String,val channel:String,val start:Long,val end:Long,val title:String,val details:String)

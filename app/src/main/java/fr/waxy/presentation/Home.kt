@@ -26,6 +26,13 @@ import fr.waxy.player.Video
  val p=profiles.find{it.id==vm.options.active} ?: profiles.firstOrNull()
  var adding by remember{mutableStateOf(false)}
  if(p==null){Login(vm,cancel=null);return}
+ if(vm.options.kidsMode){
+  Box(Modifier.fillMaxSize()){
+   KidsHome(vm,p)
+   vm.playing?.let{Video(vm,it)}
+  }
+  return
+ }
  if(adding){
   BackHandler{if(!vm.busy)adding=false}
   Login(vm){adding=false}

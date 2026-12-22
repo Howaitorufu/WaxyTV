@@ -4,7 +4,7 @@ import androidx.room.*
 import fr.waxy.domain.*
 import kotlinx.coroutines.flow.Flow
 
-@Database(entities=[Profile::class,Entry::class,Show::class,Mark::class],version=3,exportSchema=false)
+@Database(entities=[Profile::class,Entry::class,Show::class,Mark::class],version=4,exportSchema=false)
 abstract class Cache:RoomDatabase(){abstract fun dao():Library}
 
 private const val cards="""SELECT e.*, coalesce(m.favorite,0) favorite,coalesce(m.position,0) position,
@@ -20,6 +20,18 @@ private const val recent="""SELECT e.*, m.favorite, m.position, m.duration, m.se
  AND (:parent='' OR e.parent=:parent) """
 @Dao
 interface Library {
+ @Query("SELECT DISTINCT categoryId,category AS name FROM Entry WHERE profile=:p AND kind=:kind AND parent='' AND category!=''")
+ fun categoryRefs(p:String,kind:String):Flow<List<CategoryRef>>
+
+ @Query(cards+" AND e.kind=:kind AND e.parent=:parent AND ((e.categoryId IN (:ids)) OR (e.categoryId='' AND e.category IN (:names))) AND (:search='' OR instr(lower(e.title),lower(:search))>0) AND (:fav=0 OR m.favorite=1) AND (:newest=0 OR e.added>0) ORDER BY CASE WHEN :newest THEN e.added END DESC,e.number,e.title,e.id LIMIT 81 OFFSET :offset")
+ fun kidsBrowse(p:String,kind:String,parent:String,ids:List<String>,names:List<String>,search:String,fav:Boolean,newest:Boolean,offset:Int):Flow<List<Card>>
+
+ @Query(cards+" AND e.kind IN (:kinds) AND e.parent='' AND ((e.categoryId IN (:ids)) OR (e.categoryId='' AND e.category IN (:names))) AND ((:mode!='continue' OR (m.position>0 AND m.time>0)) AND (:mode!='recent' OR m.time>0) AND (:mode!='fav' OR m.favorite=1) AND (:mode!='added' OR e.added>0)) ORDER BY CASE WHEN :mode IN ('recent','continue') THEN m.time END DESC,CASE WHEN :mode='added' THEN e.added END DESC,e.number,e.id LIMIT 24")
+ fun kidsShelf(p:String,kinds:List<String>,ids:List<String>,names:List<String>,mode:String):Flow<List<Card>>
+
+ @Query(cards+" AND e.kind IN (:kinds) AND e.parent='' AND ((e.categoryId IN (:ids)) OR (e.categoryId='' AND e.category IN (:names))) AND (:history=0 OR m.time>0) AND (:fav=0 OR m.favorite=1) ORDER BY CASE WHEN :history THEN m.time END DESC,e.kind,e.number,e.title LIMIT 81 OFFSET :offset")
+ fun kidsPage(p:String,kinds:List<String>,ids:List<String>,names:List<String>,history:Boolean,fav:Boolean,offset:Int):Flow<List<Card>>
+
  @Query("SELECT id FROM Entry WHERE profile=:p AND kind='Direct' AND (:category='' OR category=:category) AND (:adult OR adult=0) ORDER BY number,title,id")
  fun channelIds(p:String,category:String,adult:Boolean):List<String>
 
@@ -85,6 +97,8 @@ interface Library {
  fun last(p:String,kind:String,parent:String,adult:Boolean):Card?
  @Query("SELECT * FROM Show WHERE profile=:p AND channel IN (:channels) AND start<:until AND end>:from ORDER BY start")
  fun guide(p:String,channels:List<String>,from:Long,until:Long):Flow<List<Show>>
+ @Query("SELECT * FROM Show WHERE profile=:p AND channel IN (:channels) AND start<=:now AND end>:now ORDER BY start")
+ fun currentGuide(p:String,channels:List<String>,now:Long):Flow<List<Show>>
  @Query("SELECT * FROM Entry WHERE profile=:p AND id=:id") fun entry(p:String,id:String):Flow<Entry?>
 }
 val upgrade=object:androidx.room.migration.Migration(1,2){
@@ -99,5 +113,12 @@ val upgrade=object:androidx.room.migration.Migration(1,2){
 val guideMigration=object:androidx.room.migration.Migration(2,3){
  override fun migrate(db:androidx.sqlite.db.SupportSQLiteDatabase){
   db.execSQL("ALTER TABLE Profile ADD COLUMN guideUpdated INTEGER NOT NULL DEFAULT 0")
+ }
+}
+
+val kidsCategoryMigration=object:androidx.room.migration.Migration(3,4){
+ override fun migrate(db:androidx.sqlite.db.SupportSQLiteDatabase){
+  db.execSQL("ALTER TABLE Entry ADD COLUMN categoryId TEXT NOT NULL DEFAULT ''")
+  db.execSQL("CREATE INDEX IF NOT EXISTS index_Entry_profile_kind_categoryId ON Entry(profile,kind,categoryId)")
  }
 }
