@@ -62,27 +62,29 @@ class Backend:PlayerEngine {
  }
  override fun toggle(){player?.let{if(it.playWhenReady)it.pause() else it.play()}}
  override fun seek(ms:Long){if(duration>0)player?.seekTo(ms.coerceIn(0,duration))}
- override fun tracks():List<Pair<String,()->Unit>> {
+ override fun trackChoices():List<TrackChoice> {
   val ex=player ?: return emptyList()
-  val choices=mutableListOf<Pair<String,()->Unit>>()
+  val choices=mutableListOf<TrackChoice>()
   fun select(type:Int,override:TrackSelectionOverride?=null,disabled:Boolean=false){
    val b=ex.trackSelectionParameters.buildUpon().clearOverridesOfType(type).setTrackTypeDisabled(type,disabled)
    if(override!=null)b.setOverrideForType(override)
    ex.trackSelectionParameters=b.build()
   }
-  choices+="Auto HD" to {select(C.TRACK_TYPE_VIDEO)}
-  choices+="Sans sous-titres" to {select(C.TRACK_TYPE_TEXT,disabled=true)}
+  choices+=TrackChoice(TrackKind.Video,"Auto HD",ex.trackSelectionParameters.overrides.values.none{it.type==C.TRACK_TYPE_VIDEO}){select(C.TRACK_TYPE_VIDEO)}
+  choices+=TrackChoice(TrackKind.Subtitle,"Aucun",!ex.currentTracks.isTypeSelected(C.TRACK_TYPE_TEXT)){select(C.TRACK_TYPE_TEXT,disabled=true)}
   for(g in ex.currentTracks.groups)for(i in 0 until g.length){
    if(!g.isTrackSupported(i))continue
    val f=g.getTrackFormat(i)
-   val name=f.label ?: f.language ?: "#$i"
-   val label=when(g.type){
-    C.TRACK_TYPE_VIDEO->"${f.height}p"
-    C.TRACK_TYPE_AUDIO->"Audio · $name"
-    C.TRACK_TYPE_TEXT->"ST · $name"
+   val name=f.label?.takeIf{it.isNotBlank()} ?: f.language.orEmpty()
+   val kind=when(g.type){
+    C.TRACK_TYPE_VIDEO->TrackKind.Video
+    C.TRACK_TYPE_AUDIO->TrackKind.Audio
+    C.TRACK_TYPE_TEXT->TrackKind.Subtitle
     else->continue
    }
-   choices+=label to {select(g.type,TrackSelectionOverride(g.mediaTrackGroup,i))}
+   val label=if(kind==TrackKind.Video && f.height>0)"${f.height}p" else name
+   val selected=g.isTrackSelected(i) && (kind!=TrackKind.Video || !choices.first().selected)
+   choices+=TrackChoice(kind,label,selected){select(g.type,TrackSelectionOverride(g.mediaTrackGroup,i))}
   }
   return choices
  }

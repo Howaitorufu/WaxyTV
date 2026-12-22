@@ -16,7 +16,15 @@ interface PlayerEngine {
  fun start(view:SurfaceView,url:String,at:Long,timeout:Int,buffer:Int,ready:()->Unit,end:()->Unit,error:()->Unit)
  fun toggle()
  fun seek(ms:Long)
- fun tracks():List<Pair<String,()->Unit>>
+ fun trackChoices():List<TrackChoice> = emptyList()
+ fun tracks():List<Pair<String,()->Unit>> = trackChoices().map{
+  val label=when(it.kind){
+   TrackKind.Audio->"Audio · ${it.label}"
+   TrackKind.Subtitle->if(it.label=="Aucun")"Sans sous-titres" else "ST · ${it.label}"
+   TrackKind.Video->it.label
+  }
+  label to it.select
+ }
  fun release()
 }
 

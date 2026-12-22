@@ -105,18 +105,18 @@ class VlcPlayer:PlayerEngine {
   pendingResume=0
   p.setTime(ms.coerceIn(0,duration.takeIf{it>0} ?: Long.MAX_VALUE))
  }
- override fun tracks():List<Pair<String,()->Unit>> {
+ override fun trackChoices():List<TrackChoice> {
   val p=player ?: return emptyList()
   return buildList {
-   fun choices(label:String,tracks:Array<MediaPlayer.TrackDescription>?,select:(Int)->Boolean){
+   fun choices(kind:TrackKind,tracks:Array<MediaPlayer.TrackDescription>?,current:Int,select:(Int)->Boolean){
     for(track in tracks.orEmpty())if(track.id>=0){
-     add("$label · ${track.name ?: track.id}" to {if(player===p)select(track.id);Unit})
+     add(TrackChoice(kind,track.name.orEmpty(),track.id==current){if(player===p)select(track.id)})
     }
    }
-   choices("Audio",p.audioTracks,p::setAudioTrack)
-   add("Sans sous-titres" to {if(player===p)p.setSpuTrack(-1);Unit})
-   choices("ST",p.spuTracks,p::setSpuTrack)
-   choices("Vidéo",p.videoTracks,p::setVideoTrack)
+   choices(TrackKind.Audio,p.audioTracks,p.audioTrack,p::setAudioTrack)
+   add(TrackChoice(TrackKind.Subtitle,"Aucun",p.spuTrack<0){if(player===p)p.setSpuTrack(-1)})
+   choices(TrackKind.Subtitle,p.spuTracks,p.spuTrack,p::setSpuTrack)
+   choices(TrackKind.Video,p.videoTracks,p.videoTrack,p::setVideoTrack)
   }
  }
 

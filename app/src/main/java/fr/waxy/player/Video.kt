@@ -2,7 +2,6 @@ package fr.waxy.player
 
 import android.view.SurfaceView
 import android.view.WindowManager
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -22,8 +21,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 import fr.waxy.domain.*
 import fr.waxy.presentation.*
 import kotlinx.coroutines.*
-
-private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%60)
 
 @Composable fun Video(vm:Model,card:Card){
  Dialog(onDismissRequest={vm.playing=null},properties=DialogProperties(usePlatformDefaultWidth=false,dismissOnBackPress=true)){
@@ -97,6 +94,9 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
   var caption by remember{mutableStateOf("")}
   var running by remember{mutableStateOf(false)}
   var paused by remember{mutableStateOf(false)}
+  var sheet by remember{mutableStateOf<Sheet?>(null)}
+  var audio by remember{mutableStateOf("")}
+  fun tracks()=if(ready&&!failed)runCatching{engine.trackChoices()}.getOrDefault(emptyList()) else emptyList()
   val start=remember{android.os.SystemClock.elapsedRealtime()}
   fun fail(code:String){
    if(!failed && !ended){
@@ -150,6 +150,8 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
       info=engine.info
       caption=engine.caption
       running=engine.running
+      if(controls && sheet==null && (ticks%4==0 || audio.isEmpty()))
+       audio=tracks().forMenu(TrackKind.Audio).firstOrNull{it.selected}?.label.orEmpty()
       if(firstFrame.expired(android.os.SystemClock.elapsedRealtime(),
         running && !paused && surface.holder.surface.isValid,
         engine.frames==0L && engine.expectsVideo,engine.frames>0L))fail("NO_VIDEO_FRAME")
@@ -177,19 +179,26 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
    }
    else if(failed)retryDelay(attempt)?.let{delay(it);attempt++;restart()}
   }
-  LaunchedEffect(controls,ready,failed,ended,interaction,running){
-   if(controls&&running&&ready&&!failed&&!ended){delay(6500);controls=false}
+  LaunchedEffect(controls,ready,failed,ended,interaction,running,sheet){
+   if(controls&&sheet==null&&running&&ready&&!failed&&!ended){delay(6500);controls=false}
   }
   Box(Modifier.fillMaxSize().background(Color.Black).focusWhenPlaced(!controls).onPreviewKeyEvent {
    if(it.type==KeyEventType.KeyDown)interaction++
    if(it.type!=KeyEventType.KeyDown)false else when(it.key){
-    Key.DirectionUp,Key.DirectionDown->if(live){vm.zap(if(it.key==Key.DirectionUp)1 else -1);true}else false
-    Key.MediaPlayPause->{toggle();true}
-    Key.DirectionLeft,Key.DirectionRight->if(!controls&&!live){engine.seek(pos+if(it.key==Key.DirectionRight)15000 else -15000);true}else false
+    Key.ChannelUp,Key.ChannelDown->if(live){vm.zap(if(it.key==Key.ChannelUp)1 else -1);true}else false
+    Key.DirectionUp,Key.DirectionDown->if(!controls){
+     if(live)vm.zap(if(it.key==Key.DirectionUp)1 else -1)
+     controls=true;true
+    }else false
+    Key.MediaPlayPause->{toggle();controls=true;true}
+    Key.DirectionLeft,Key.DirectionRight->if(!controls){
+     if(!live)engine.seek(pos+if(it.key==Key.DirectionRight)15000 else -15000)
+     controls=true;true
+    }else false
     Key.DirectionCenter,Key.Enter->if(!controls){controls=true;true}else false
     else->false
    }
-  }.focusable().clickable{controls=!controls},contentAlignment=Alignment.Center){
+  }.focusProperties{canFocus=!controls}.clickable{controls=!controls},contentAlignment=Alignment.Center){
    val ratio=when(mode){
     "16:9"->16f/9
     "4:3"->4f/3
@@ -202,26 +211,21 @@ private fun stamp(ms:Long)="%d:%02d:%02d".format(ms/3600000,ms/60000%60,ms/1000%
    if(!ready&&!failed)WaxySpinner()
    if(caption.isNotBlank())Text(caption,Modifier.align(Alignment.BottomCenter).padding(bottom=if(controls)160.dp else 40.dp).background(Color(0xAA000000)).padding(6.dp),color=Color.White,style=MaterialTheme.typography.titleLarge)
    if(controls){
-    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xE6090F1D)).padding(18.dp)){
-     Text(item.title+"    "+info, color=Color.White)
-     if(failed)Text(if(retryDelay(attempt)!=null)"Reconnexion…" else "Flux inaccessible ou format incompatible",color=Color.White)
-     if(!live && length>0){
-      Text(stamp(pos)+" / "+stamp(length),color=Color.White)
-      WaxyProgress(pos.toFloat()/length,Modifier.fillMaxWidth())
-     }
-     Row(Modifier.horizontalScroll(rememberScrollState())){
-      Action("Fermer"){vm.playing=null}
-      if(live)Action("−"){vm.zap(-1)} else Action("−15 s"){engine.seek(pos-15000)}
-      Action(if(running)"Pause" else "Lire",mod=Modifier.focusWhenPlaced()){if(ended||failed)restart() else toggle()}
-      if(live)Action("+"){vm.zap(1)} else Action("+15 s"){engine.seek(pos+15000)}
-      Action(mode){val modes=listOf("Fit","Fill","Zoom","16:9","4:3");mode=modes[(modes.indexOf(mode)+1)%5]}
-      if(engines.size>1)Action("Passer à ${manualTarget.label}"){
+    fun retry(){attempt=0;restart()}
+    PlayerControls(item.title,motor,info,live,running,pos,length,mode,audio,
+     if(!failed)null else if(retryDelay(attempt)!=null)"Reconnexion…" else "Flux inaccessible ou format incompatible",
+     onStep={delta->if(live)vm.zap(delta) else engine.seek(pos+delta*15000L)},
+     onPlay={if(ended||failed)restart() else toggle()},onClose={vm.playing=null},
+     onRetry=::retry,onMenu={sheet=it})
+    sheet?.let{panel->
+     PlayerMenu(panel,mode,motor,tracks(),vm.report,show={
+      if(it==null)audio=""
+      sheet=it
+     },format={mode=it},
+      switch={target->
        if(ready&&!failed&&!live)pos=engine.position
-       switchMotor(manualTarget,pos,true)
-      }
-      Action(if(failed)"Réessayer" else "Relancer"){attempt=0;restart()}
-      if(ready&&!failed)runCatching{engine.tracks()}.getOrDefault(emptyList()).forEach{(label,select)->Action(label){runCatching{select()}}}
-     }
+       switchMotor(target,pos,true)
+      },retry=::retry)
     }
    }
   }

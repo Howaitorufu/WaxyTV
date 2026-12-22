@@ -96,8 +96,12 @@ class PlatformPlayer:PlayerEngine {
   if(android.os.Build.VERSION.SDK_INT>=26) player.seekTo(position,MediaPlayer.SEEK_CLOSEST_SYNC)
   else player.seekTo(position.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
  }}
- override fun tracks()=if(!prepared)emptyList() else player.trackInfo.mapIndexedNotNull {i,t->
-  if(t.trackType==MEDIA_TRACK_TYPE_AUDIO) "Audio · ${t.language} #$i" to {player.selectTrack(i);manualAudio=true} else null
+ override fun trackChoices():List<TrackChoice>{
+  if(!prepared)return emptyList()
+  val current=runCatching{player.getSelectedTrack(MEDIA_TRACK_TYPE_AUDIO)}.getOrDefault(-1)
+  return player.trackInfo.mapIndexedNotNull {i,t->
+   if(t.trackType==MEDIA_TRACK_TYPE_AUDIO) TrackChoice(TrackKind.Audio,t.language,i==current){player.selectTrack(i);manualAudio=true} else null
+  }
  }
  override fun release(){
   released=true
