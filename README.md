@@ -1,4 +1,4 @@
-# WaxyTV v0.5.4 · Source de référence
+# WaxyTV v0.5.15 · Source de référence
 
 [Consignes de développement et de publication](AGENTS.md) · [Versions téléchargeables](https://github.com/Howaitorufu/WaxyTV/releases)
 
@@ -97,7 +97,9 @@ Dans Paramètres, choisir le profil, ajouter une autre source, actualiser ou vid
 Le menu latéral devient horizontal sur les petits écrans tactiles. Utiliser les flèches et OK pour naviguer, Retour pour quitter le lecteur. Dans le direct, haut et bas parcourent les chaînes de la page active. OK réaffiche les commandes masquées. Les films et épisodes enregistrent périodiquement leur position. Les boutons du lecteur donnent accès aux sauts de 15 secondes, à la relance et aux formats d’image. Le lecteur se ferme quand l’activité passe en arrière-plan.
 
 - **platform** utilise MediaPlayer et SurfaceView. HLS, MPEG-TS, formats vidéo et audio dépendent de l’appareil. Le délai règle les requêtes de catalogue et l’attente initiale du lecteur. Le tampon interne dépend du système.
-- **media3** utilise ExoPlayer avec HLS, DASH, tampon réglable, choix de piste, sous-titres texte et qualité quand ils sont disponibles. En mode automatique, une erreur ou dix secondes de lecture active sans première image sur une piste vidéo déclenchent un essai avec Android MediaPlayer. Les deux moteurs utilisent SurfaceView.
+- **media3** propose Media3 → VLC → Android MediaPlayer en automatique. Les choix HW et SW ciblent les codecs disponibles de Media3 et configurent LibVLC. Android gère seul son décodeur.
+- Dans Lecture vidéo, SurfaceView reste automatique pour le HDR et la 4K. Tester TextureView en SDR avec accélération matérielle. Resynchroniser les profils Xtream existants pour connaître les formats Live autorisés.
+- Sur TV, comparer la même scène fixe avec et sans commandes, menu puis retour, en Live et VOD. Relever surface, décodeur, transfert et plage. Les dégradés des commandes occupent les bords. La composition matérielle et les niveaux de noir doivent être vérifiés sur appareil.
 
 ## Organisation
 

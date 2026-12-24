@@ -1,7 +1,7 @@
 package fr.waxy.settings
 
 import android.content.Context
-import fr.waxy.player.Motor
+import fr.waxy.player.*
 import androidx.compose.runtime.*
 
 class Options(context:Context){
@@ -13,8 +13,20 @@ class Options(context:Context){
  var lowPower by mutableStateOf(prefs.getBoolean("lowPower",false))
  var autoNext by mutableStateOf(prefs.getBoolean("autoNext",true))
  var quality by mutableStateOf(prefs.getString("quality","Automatique") ?: "Automatique")
- var motor by mutableStateOf(Motor.values().find{it.name==prefs.getString("motor",null)} ?: Motor.AUTO)
- var videoMode by mutableStateOf(validatedVideoMode(prefs.getString("videoMode",null)))
+ var compatibility by mutableStateOf(Compatibility.load(prefs.all))
+ fun resetVideo(){
+  compatibility=Compatibility()
+  motor=Motor.AUTO
+  videoMode="Fill"
+  saveVideo()
+ }
+ fun saveVideo(){
+  val editor=prefs.edit().putString("motor",motor.name).putString("videoMode",validatedVideoMode(videoMode))
+  compatibility.values().forEach{(key,value)->editor.putString(key,value)}
+  editor.apply()
+ }
+ var motor by mutableStateOf(Motor.values().find{it.name==prefs.all["motor"]} ?: Motor.AUTO)
+ var videoMode by mutableStateOf(validatedVideoMode(prefs.all["videoMode"] as? String))
  var kidsMode by mutableStateOf(kidsModePreference.load())
   private set
  internal var kidsPinEncrypted by mutableStateOf(prefs.getString("kidsPinEncrypted",null).orEmpty())

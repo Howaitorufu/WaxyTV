@@ -12,23 +12,25 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
+import fr.waxy.settings.Options
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
-import androidx.compose.ui.window.*
+
 import fr.waxy.presentation.brand
 import fr.waxy.presentation.focusWhenPlaced
 
 private data class Option(val label:String,val checked:Boolean=false,val action:()->Unit)
 
+internal fun Sheet.parentSheet()=when(this){
+ Sheet.DecodeMode,Sheet.Render,Sheet.Subtitles,Sheet.Video,Sheet.Diagnostic->Sheet.More
+ else->null
+}
+
 @Composable internal fun PlayerMenu(
- sheet:Sheet,mode:String,motor:Motor,tracks:List<TrackChoice>,report:Report,
+ settings:Options,change:(Compatibility)->Unit,sheet:Sheet,mode:String,motor:Motor,tracks:List<TrackChoice>,report:Report,
  show:(Sheet?)->Unit,format:(String)->Unit,switch:(Motor)->Unit,retry:()->Unit
 ){
- val parent=when(sheet){
-  Sheet.Subtitles,Sheet.Video,Sheet.Diagnostic->Sheet.More
-  else->null
- }
+ val parent=sheet.parentSheet()
  fun close(){show(null)}
  val options=buildList {
   fun trackRows(kind:TrackKind){
@@ -44,7 +46,16 @@ private data class Option(val label:String,val checked:Boolean=false,val action:
    Sheet.Audio->trackRows(TrackKind.Audio)
    Sheet.Subtitles->trackRows(TrackKind.Subtitle)
    Sheet.Video->trackRows(TrackKind.Video)
+   Sheet.DecodeMode->Decode.values().forEach{d->
+    add(Option(d.label,d==settings.compatibility.decode){close();change(settings.compatibility.copy(decode=d))})
+   }
+   Sheet.Render->Output.values().forEach{s->
+    add(Option(s.label,s==settings.compatibility.output){close();change(settings.compatibility.copy(output=s))})
+   }
    Sheet.More->{
+    if(motor!=Motor.ANDROID)add(Option("Décodage"){show(Sheet.DecodeMode)})
+    else add(Option("Décodage imposé par Android"){show(Sheet.Diagnostic)})
+    add(Option("Surface vidéo"){show(Sheet.Render)})
     add(Option("Sous-titres"){show(Sheet.Subtitles)})
     if(tracks.any{it.kind==TrackKind.Video})add(Option("Pistes vidéo"){show(Sheet.Video)})
     add(Option("Diagnostic"){show(Sheet.Diagnostic)})
@@ -54,9 +65,8 @@ private data class Option(val label:String,val checked:Boolean=false,val action:
   }
   if(isEmpty())add(Option("Retour"){show(parent)})
  }
- Dialog(onDismissRequest={show(parent)},properties=DialogProperties(usePlatformDefaultWidth=false)){
-  val view=LocalView.current
-  SideEffect{(view.parent as? DialogWindowProvider)?.window?.setDimAmount(.18f)}
+ key(sheet){
+
   val shape=RoundedCornerShape(22.dp)
   val tint=brand
   BoxWithConstraints(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){

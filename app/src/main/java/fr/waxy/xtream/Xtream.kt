@@ -51,7 +51,9 @@ class Xtream(private val http:Http,private val p:String,private val access:Acces
    archive=if(o.field("tv_archive")=="1")o.field("tv_archive_duration").toIntOrNull()?.coerceIn(0,365) ?: 0 else 0,
    backdrop=backdrop(o),number=o.field("num").toIntOrNull() ?: 0,categoryId=o.field("category_id").trim())
  }
- fun authenticate()=http.read(api()){verifyUser(it.reader())}
+ var outputs:Set<String> = emptySet()
+  private set
+ fun authenticate(){outputs=http.read(api()){verifyUser(it.reader())}}
  // Only try small lists with an explicit uncategorized bucket. Keep the
  // attempt bounded and private so a failed request never pollutes staging.
  private fun filtered(action:String,kind:String,authorized:Map<String,String>):List<Entry>? {

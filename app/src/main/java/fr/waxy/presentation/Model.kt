@@ -61,7 +61,11 @@ class Model(app:Application):AndroidViewModel(app){
   validateSource(name,type,a)
   val p=Profile(UUID.randomUUID().toString(),name,type,vault.seal(Gson().toJson(a)))
   validateBeforeSave({
-   if(type=="Xtream")Xtream(Http(options.timeout),p.id,a).authenticate()
+   if(type=="Xtream"){
+    val source=Xtream(Http(options.timeout),p.id,a)
+    source.authenticate()
+    getApplication<Application>().getSharedPreferences("liveOutputs",0).edit().putStringSet(p.id,source.outputs).apply()
+   }
   }){dao.save(p)}
   withContext(Dispatchers.Main.immediate){
    options.active=p.id

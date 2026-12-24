@@ -1,6 +1,6 @@
 package fr.waxy.player
 
-import android.view.SurfaceView
+import android.view.View
 
 interface PlayerEngine {
  val caption:String get()=""
@@ -13,7 +13,9 @@ interface PlayerEngine {
  val errorCode:String
  fun streams():Streams
  val info:String
- fun start(view:SurfaceView,url:String,at:Long,timeout:Int,buffer:Int,ready:()->Unit,end:()->Unit,error:()->Unit)
+ val diagnostics:String get()=""
+ val firstPicture:Boolean? get()=frames>0
+ fun start(view:View,decode:Decode,url:String,at:Long,timeout:Int,buffer:Int,ready:()->Unit,end:()->Unit,error:()->Unit)
  fun toggle()
  fun seek(ms:Long)
  fun trackChoices():List<TrackChoice> = emptyList()

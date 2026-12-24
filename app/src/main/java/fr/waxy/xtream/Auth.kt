@@ -6,7 +6,7 @@ import fr.waxy.network.Problem
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.Reader
 
-fun verifyUser(reader:Reader){
+fun verifyUser(reader:Reader):Set<String>{
  val user=try {
   JsonParser.parseReader(reader).asJsonObject.getAsJsonObject("user_info")
  } catch(e:com.google.gson.JsonIOException){throw e.cause ?: e}
@@ -16,6 +16,9 @@ fun verifyUser(reader:Reader){
  if(auth!="1")throw Problem("Réponse du serveur Xtream invalide")
  if(user?.field("status")?.lowercase() in listOf("expired","banned","disabled"))
   throw Problem("Abonnement expiré ou désactivé")
+ return user?.get("allowed_output_formats")?.takeIf{it.isJsonArray}?.asJsonArray
+  ?.mapNotNull{it.takeIf{v->v.isJsonPrimitive}?.asString?.lowercase()}
+  ?.filter{it=="ts" || it=="m3u8"}?.toSet().orEmpty()
 }
 
 fun validateSource(name:String,type:String,a:Access){

@@ -11,6 +11,31 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 @androidx.media3.common.util.UnstableApi
 class Backend:PlayerEngine {
  private var player:ExoPlayer?=null
+ private var actual="inconnu"
+ private var dropped=0L
+ override val diagnostics get():String {
+  val f=player?.videoFormat
+  val color=f?.colorInfo
+  val space=when(color?.colorSpace){
+   C.COLOR_SPACE_BT601->"BT.601"
+   C.COLOR_SPACE_BT709->"BT.709"
+   C.COLOR_SPACE_BT2020->"BT.2020"
+   else->"—"
+  }
+  val range=when(color?.colorRange){
+   C.COLOR_RANGE_LIMITED->"limitée"
+   C.COLOR_RANGE_FULL->"complète"
+   else->"—"
+  }
+  val transfer=when(color?.colorTransfer){
+   C.COLOR_TRANSFER_SDR->"SDR"
+   C.COLOR_TRANSFER_ST2084->"PQ"
+   C.COLOR_TRANSFER_HLG->"HLG"
+   else->"—"
+  }
+  return listOfNotNull("Effectif · $actual","Espace · $space · Plage · $range · Transfert · $transfer",
+   f?.frameRate?.takeIf{it>0}?.let{"$it i/s"},"Images perdues · $dropped").joinToString("\n")
+ }
  override var decoder="—"
  override var frames=0L
  override val expectsVideo get()=player?.let{it.videoFormat!=null || it.currentTracks.groups.any{g->g.type==C.TRACK_TYPE_VIDEO}}==true
@@ -32,19 +57,33 @@ class Backend:PlayerEngine {
   listOfNotNull(resolution,"Media3",details.takeIf{it.isNotEmpty()}).joinToString(" · ")
  }.orEmpty()
  override var caption=""
- override fun start(view:SurfaceView,url:String,at:Long,timeout:Int,buffer:Int,ready:()->Unit,end:()->Unit,error:()->Unit){
+ override fun start(view:android.view.View,decode:Decode,url:String,at:Long,timeout:Int,buffer:Int,ready:()->Unit,end:()->Unit,error:()->Unit){
   val source=DefaultHttpDataSource.Factory().setConnectTimeoutMs(timeout*1000).setReadTimeoutMs(timeout*1000)
   val load=DefaultLoadControl.Builder().setBufferDurationsMs(buffer*1000,50000,750,1500).build()
   val renderers=DefaultRenderersFactory(view.context).setEnableDecoderFallback(true)
+  val codecs=java.util.concurrent.ConcurrentHashMap<String,String>()
+  renderers.setMediaCodecSelector { mime,secure,tunneling->
+   androidx.media3.exoplayer.mediacodec.MediaCodecSelector.DEFAULT.getDecoderInfos(mime,secure,tunneling).filter{codec->
+    if(!mime.startsWith("video/"))true else {
+     codecs[codec.name]=when{
+      codec.softwareOnly->"logiciel"
+      codec.hardwareAccelerated->"matériel"
+      else->"inconnu"
+     }
+     decode.accepts(codec.hardwareAccelerated,codec.softwareOnly)
+    }
+   }
+  }
   val ex=ExoPlayer.Builder(view.context,renderers).setMediaSourceFactory(DefaultMediaSourceFactory(source)).setLoadControl(load).build()
   player=ex
   ex.trackSelectionParameters=ex.trackSelectionParameters.buildUpon()
    .setPreferredAudioLanguages("fr-FR","fr","fra","fre","fr-CA").build()
-  ex.setVideoSurfaceView(view)
+  if(view is SurfaceView)ex.setVideoSurfaceView(view) else ex.setVideoTextureView(view as android.view.TextureView)
   ex.addAnalyticsListener(object:AnalyticsListener {
+   override fun onDroppedVideoFrames(eventTime:AnalyticsListener.EventTime,droppedFrames:Int,elapsedMs:Long){dropped+=droppedFrames}
    override fun onVideoDecoderInitialized(eventTime:AnalyticsListener.EventTime,decoderName:String,initializedTimestampMs:Long,initializationDurationMs:Long){
     decoder=safeDecoder(decoderName)
-    android.util.Log.i("WaxyTV.Video","Décodeur vidéo · $decoder")
+    actual=codecs[decoderName] ?: "inconnu"
    }
   })
   ex.addListener(object:Player.Listener {

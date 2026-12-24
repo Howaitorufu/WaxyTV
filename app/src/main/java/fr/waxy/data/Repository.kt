@@ -76,6 +76,7 @@ class Local(private val context:Context,private val db:Cache,private val vault:V
     if(replace)dao.clearGuide(p)
     dao.save(profile.copy(updated=System.currentTimeMillis(),guideUpdated=if(replace)0 else profile.guideUpdated))
    }
+   if(x!=null && !validated)context.getSharedPreferences("liveOutputs",0).edit().putStringSet(p,x.outputs).apply()
    roomNs+=System.nanoTime()-publish
   } finally {dao.clear(stage,true)}
   diagnostic("roomMs=${roomNs/1000000} catalogueMs=${(System.nanoTime()-start)/1000000}")

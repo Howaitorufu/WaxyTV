@@ -1,4 +1,4 @@
-- Affichage simplifié de la version de WaxyTV dans les réglages et la fenêtre de mise à jour.
-- Suppression du numéro technique entre parenthèses dans l’interface et le rapport de diagnostic.
-- Conservation du code de version interne pour les mises à jour Android.
-- Maintien des vérifications de téléchargement et de signature introduites avec WaxyTV 0.5.3.
+- Menus du lecteur intégrés sans assombrissement supplémentaire de la vidéo.
+- Choix du décodage Media3 et VLC et de la surface de rendu dans les réglages et le lecteur.
+- Format Live Xtream selon les formats déclarés par le fournisseur après synchronisation.
+- Diagnostic vidéo enrichi et vérification de la surface avant le démarrage.

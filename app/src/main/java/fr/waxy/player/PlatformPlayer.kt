@@ -39,6 +39,10 @@ class PlatformPlayer:PlayerEngine {
  override var frames=0L
  private var prepared=false
  private var released=false
+ private var texture:TextureView?=null
+ private var output:Surface?=null
+ private var buffering=false
+ override val diagnostics get()="Effectif · inconnu (choix Android)"
  private var holder:SurfaceHolder?=null
  private var callback:SurfaceHolder.Callback?=null
  override val expectsVideo get()=prepared && (player.videoWidth>0 ||
@@ -51,13 +55,15 @@ class PlatformPlayer:PlayerEngine {
 
  override val position get()=if(prepared) player.currentPosition.toLong() else 0L
  override val duration get()=if(prepared) player.duration.toLong() else 0L
- override val running get()=prepared && player.isPlaying
+ override val running get()=prepared && !buffering && player.isPlaying
  override val info get()=if(prepared)"${player.videoWidth} × ${player.videoHeight} · Android" else ""
- override fun start(view:SurfaceView,url:String,at:Long,timeout:Int,buffer:Int,ready:()->Unit,end:()->Unit,error:()->Unit){
+ override fun start(view:android.view.View,decode:Decode,url:String,at:Long,timeout:Int,buffer:Int,ready:()->Unit,end:()->Unit,error:()->Unit){
   failure=error
   player.setOnErrorListener {_,what,extra->errorCode="ANDROID_${what}_$extra";prepared=false;error();true}
   player.setOnCompletionListener {end()}
   player.setOnInfoListener {_,what,_->
+   if(what==MediaPlayer.MEDIA_INFO_BUFFERING_START)buffering=true
+   if(what==MediaPlayer.MEDIA_INFO_BUFFERING_END)buffering=false
    if(what==MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START)frames++
    if(what==MediaPlayer.MEDIA_INFO_METADATA_UPDATE || what==MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START)preferFrench()
    false
@@ -72,6 +78,31 @@ class PlatformPlayer:PlayerEngine {
    ready()
    }
   }
+  if(view is TextureView){
+   texture=view
+   fun bind(t:android.graphics.SurfaceTexture){
+    val next=Surface(t)
+    check(next.isValid)
+    output=next
+    player.setSurface(next)
+   }
+   view.surfaceTextureListener=object:TextureView.SurfaceTextureListener {
+    override fun onSurfaceTextureAvailable(t:android.graphics.SurfaceTexture,w:Int,h:Int)=guard{bind(t)}
+    override fun onSurfaceTextureDestroyed(t:android.graphics.SurfaceTexture):Boolean {
+     guard{player.setSurface(null)}
+     output?.release()
+     output=null
+     return true
+    }
+    override fun onSurfaceTextureUpdated(t:android.graphics.SurfaceTexture)=Unit
+    override fun onSurfaceTextureSizeChanged(t:android.graphics.SurfaceTexture,w:Int,h:Int)=Unit
+   }
+   bind(checkNotNull(view.surfaceTexture))
+   player.setDataSource(url)
+   player.prepareAsync()
+   return
+  }
+  require(view is SurfaceView)
   var started=false
   val listener=object:SurfaceHolder.Callback {
    override fun surfaceCreated(h:SurfaceHolder)=guard{
@@ -114,7 +145,11 @@ class PlatformPlayer:PlayerEngine {
   player.setOnPreparedListener(null)
   player.setOnErrorListener(null)
   player.setOnCompletionListener(null)
+  texture?.surfaceTextureListener=null
+  texture=null
   player.release()
+  output?.release()
+  output=null
 
  }
 }

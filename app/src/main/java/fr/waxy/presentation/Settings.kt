@@ -69,14 +69,37 @@ import androidx.compose.foundation.lazy.grid.*
    WaxyButton("Changer de profil"){select(PROFILE)}
    WaxyButton(HISTORY){select(HISTORY)}
   }
-  Heading("Lecteur")
+  Heading("Lecture vidéo")
+  Heading("Compatibilité avancée")
+  Text("Moteur vidéo")
   Row(Modifier.horizontalScroll(rememberScrollState())){
    (listOf(Motor.AUTO)+availableEngines()).forEach { m ->
-    WaxyButton(m.label,o.motor==m){o.motor=m;o.save()}
+    WaxyButton(m.label,o.motor==m){o.motor=m;o.saveVideo()}
    }
   }
   if(!hasMedia3)Text("Media3 / ExoPlayer indisponible dans cet APK · MediaPlayer actif",color=muted)
-  Heading("Lecture")
+  val config=o.compatibility
+  fun update(value:Compatibility){o.compatibility=value;o.saveVideo()}
+  if(o.motor.resolve(hasMedia3,hasVlc)!=Motor.ANDROID){
+   Text("Mode de décodage")
+   Row(Modifier.horizontalScroll(rememberScrollState())){
+    Decode.values().forEach{d->WaxyButton(d.label,d==config.decode){update(config.copy(decode=d))}}
+   }
+   Text("Selon les codecs disponibles. Android MediaPlayer choisit toujours le décodeur.",color=muted)
+  }else Text("Décodage automatique imposé par Android MediaPlayer",color=muted)
+  Text("Surface de rendu vidéo")
+  Output.values().forEach{s->WaxyButton(s.label,s==config.output){update(config.copy(output=s))}}
+  Text("Automatique conserve SurfaceView. TextureView est destiné au SDR et peut limiter le HDR et la 4K.",color=muted)
+  Text("Format du flux Live")
+  Row(Modifier.horizontalScroll(rememberScrollState())){
+   LiveFormat.values().forEach{f->WaxyButton(f.label,f==config.live){update(config.copy(live=f))}}
+  }
+  Text("Xtream uniquement, selon les formats déclarés lors de la synchronisation.",color=muted)
+  Text("Format d’image")
+  Row(Modifier.horizontalScroll(rememberScrollState())){
+   formats.forEach{(key,label)->WaxyButton(label,key==o.videoMode){o.videoMode=key;o.saveVideo()}}
+  }
+  WaxyButton("Réinitialiser les paramètres vidéo"){o.resetVideo()}
   Heading("Famille")
   WaxyCard(Modifier.fillMaxWidth().padding(4.dp),click={
    if(o.kidsMode){vm.setKidsMode(false)}

@@ -20,7 +20,7 @@ import fr.waxy.presentation.brand
 import fr.waxy.presentation.focusWhenPlaced
 
 internal enum class Sheet(val title:String){
- Format("Format vidéo"), Engine("Moteur vidéo"), Audio("Audio"), More("Options"),
+ Format("Format vidéo"), Engine("Moteur vidéo"), Audio("Audio"), More("Options"), DecodeMode("Décodage"), Render("Surface · TextureView pour SDR"),
  Subtitles("Sous-titres"), Video("Pistes vidéo"), Diagnostic("Diagnostic")
 }
 

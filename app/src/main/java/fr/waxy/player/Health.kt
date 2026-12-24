@@ -29,9 +29,9 @@ class Watchdog(private val started:Long,private val timeout:Long){
 
 data class Streams(val video:String="—",val audio:String="—",val audioCount:Int=0,val subtitles:Int=0)
 data class Report(val motor:String="—",val type:String="—",val resolution:String="—",
- val decoder:String="—",val streams:Streams=Streams(),val state:String="Inactif",val error:String="—",val delayMs:Long?=null){
+ val details:String="",val decoder:String="—",val streams:Streams=Streams(),val state:String="Inactif",val error:String="—",val delayMs:Long?=null){
  fun summary()=listOf("Moteur · $motor", "Format · $type", "Résolution · $resolution",
-  "Décodeur · $decoder", "Vidéo · ${streams.video}", "Audio · ${streams.audio}", "Pistes audio · ${streams.audioCount}   Sous-titres · ${streams.subtitles}",
+  "Décodeur · $decoder", details, "Vidéo · ${streams.video}", "Audio · ${streams.audio}", "Pistes audio · ${streams.audioCount}   Sous-titres · ${streams.subtitles}",
   "État · $state", "Dernière erreur · $error","Préparation · ${delayMs?.let{"$it ms"} ?: "—"}").joinToString("\n")
 }
 

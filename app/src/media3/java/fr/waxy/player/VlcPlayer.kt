@@ -15,14 +15,17 @@ class VlcPlayer:PlayerEngine {
  private var library:LibVLC?=null
  private var player:MediaPlayer?=null
  private var media:Media?=null
- private var surface:SurfaceView?=null
+ private var surface:View?=null
  private var videoOutput=false
  private var pendingResume=0L
  private val resize=View.OnLayoutChangeListener { _,l,t,r,b,_,_,_,_->
   if(r>l && b>t)player?.getVLCVout()?.setWindowSize(r-l,b-t)
  }
 
- override val decoder="LibVLC"
+ override val firstPicture get()=media?.stats?.let{if(it.displayedPictures>0)true else null}
+ override val diagnostics get()=listOfNotNull("Effectif · inconnu",
+  selectedVideo()?.takeIf{it.frameRateNum>0 && it.frameRateDen>0}?.let{"${it.frameRateNum.toFloat()/it.frameRateDen} i/s"},
+  media?.stats?.let{"Images perdues · ${it.lostPictures}"}).joinToString("\n")
  override val errorCode="VLC_ERROR"
  override val position get()=player?.time?.takeIf{it>=0} ?: pendingResume
  override val duration get()=player?.length?.coerceAtLeast(0) ?: 0L
@@ -52,7 +55,7 @@ class VlcPlayer:PlayerEngine {
   audioCount=player?.audioTracks.orEmpty().count{it.id>=0},
   subtitles=player?.spuTracks.orEmpty().count{it.id>=0})
 
- override fun start(view:SurfaceView,url:String,at:Long,timeout:Int,buffer:Int,ready:()->Unit,end:()->Unit,error:()->Unit){
+ override fun start(view:android.view.View,decode:Decode,url:String,at:Long,timeout:Int,buffer:Int,ready:()->Unit,end:()->Unit,error:()->Unit){
   try {
    val lib=LibVLC(view.context.applicationContext)
    library=lib
@@ -61,12 +64,13 @@ class VlcPlayer:PlayerEngine {
    surface=view
    view.addOnLayoutChangeListener(resize)
    p.getVLCVout().apply {
-    setVideoView(view)
+    if(view is SurfaceView)setVideoView(view) else setVideoView(view as android.view.TextureView)
     attachViews()
     if(view.width>0 && view.height>0)setWindowSize(view.width,view.height)
    }
    val source=Media(lib,Uri.parse(url))
    media=source
+   if(decode!=Decode.AUTO)source.setHWDecoderEnabled(decode==Decode.HW,decode==Decode.HW)
    p.media=source
    var first=true
    pendingResume=at.coerceAtLeast(0)
@@ -79,6 +83,7 @@ class VlcPlayer:PlayerEngine {
      MediaPlayer.Event.Playing->if(first){
       first=false
       restore()
+      if(p.videoTrack<0)p.videoTracks.orEmpty().firstOrNull{it.id>=0}?.let{p.setVideoTrack(it.id)}
       // Optional language metadata must not prevent playback.
       runCatching {
        val options=(0 until source.trackCount).mapNotNull{source.getTrack(it) as? IMedia.AudioTrack}
