@@ -1,4 +1,4 @@
-- Menus du lecteur intégrés sans assombrissement supplémentaire de la vidéo.
-- Choix du décodage Media3 et VLC et de la surface de rendu dans les réglages et le lecteur.
-- Format Live Xtream selon les formats déclarés par le fournisseur après synchronisation.
-- Diagnostic vidéo enrichi et vérification de la surface avant le démarrage.
+- Choisissez Mon IPTV ou WaxyStreamFree depuis le nouvel accueil.
+- Configurez votre adresse HTTPS dans Réglages sous WaxyStreamFree. Aucun site n’est préconfiguré.
+- Naviguez avec les flèches et OK, sans bouton superposé aux vidéos.
+- Vérifiez et installez les prochaines versions avec Mettre à jour depuis l’accueil.

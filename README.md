@@ -1,4 +1,4 @@
-# WaxyTV v0.5.15 · Source de référence
+# WaxyTV v0.5.16 · Source de référence
 
 [Consignes de développement et de publication](AGENTS.md) · [Versions téléchargeables](https://github.com/Howaitorufu/WaxyTV/releases)
 
@@ -129,3 +129,11 @@ Le réseau et certaines opérations ZipFS de Java sont restreints sur le poste d
 Les tests JVM couvrent Xtream, M3U, XMLTV, les favoris, l’historique, la reprise et l’isolation des profils du dépôt de lecture. Ils ne remplacent pas les tests instrumentés Room, Keystore et Android TV.
 
 
+
+## WaxyStreamFree
+
+Depuis l’accueil, ouvrez Réglages sous WaxyStreamFree pour tester et enregistrer une adresse HTTPS. Aucun site ou contenu n’est fourni. Utilisez uniquement des contenus autorisés.
+
+Flèches et OK déplacent le curseur et sélectionnent un lien. Retour quitte la vidéo ou revient à l’accueil. Deux retours rapprochés ferment un onglet secondaire. Le bouton Mettre à jour ouvre le canal stable.
+
+Navigation inspirée de [TV Bro](https://github.com/truefedex/tv-bro/tree/56f86b6abe203297656136e5cf6362b20c8d597c). [Licence BSD 3 clauses](app/src/main/assets/BSD-3-Clause.txt).

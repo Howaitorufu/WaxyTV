@@ -31,7 +31,7 @@ class MainActivity:ComponentActivity(){
  private fun startUi(){
   setContent {
    if(vm.appearance.ready)WaxyTheme(vm.options.light,vm.appearance.saved,vm.options.lowPower){
-    Home(vm)
+    fr.waxy.stream.Modes(vm)
     if(updates.prompt)fr.waxy.update.UpdatePanel(updates,true){}
    }
   }
