@@ -1,4 +1,3 @@
-- Choisissez Mon IPTV ou WaxyStreamFree depuis le nouvel accueil.
-- Configurez votre adresse HTTPS dans Réglages sous WaxyStreamFree. Aucun site n’est préconfiguré.
-- Naviguez avec les flèches et OK, sans bouton superposé aux vidéos.
-- Vérifiez et installez les prochaines versions avec Mettre à jour depuis l’accueil.
+- Nouvel accueil illustré avec accès direct à Mon IPTV et WaxyStreamFree.
+- La sélection lumineuse suit les déplacements de la télécommande sur les cartes et les boutons.
+- Présentation adaptée aux écrans en paysage et en portrait.
