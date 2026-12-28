@@ -1,6 +1,6 @@
 from pathlib import Path
 import cv2,numpy as np,tempfile
-root=Path(tempfile.gettempdir())/'WaxyTV-Test518'
+root=Path(tempfile.gettempdir())/'WaxyTV-Test519'
 root.mkdir(exist_ok=True)
 writer=cv2.VideoWriter(str(root/'fixture.avi'),cv2.VideoWriter_fourcc(*'MJPG'),25,(640,480))
 assert writer.isOpened()

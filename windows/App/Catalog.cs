@@ -13,6 +13,7 @@ class Profile {
  public string User {get;set;}="";
  public string Password {get;set;}="";
  public string Guide {get;set;}="";
+ public List<Site> Sites {get;set;}=[];
  public string Site {get;set;}="";
  public string Mode {get;set;}="Ajuster";
  public List<Entry> Favorites {get;set;}=[];

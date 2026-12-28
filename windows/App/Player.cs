@@ -17,7 +17,7 @@ class Player:Form {
  long resume;
  public Player(Profile p,Entry e){
   profile=p;entry=e;
-  Text=e.Title;Width=1150;Height=700;BackColor=Color.Black;ForeColor=Color.White;KeyPreview=true;
+  FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.CenterParent;Text=e.Title;Width=1150;Height=700;BackColor=Color.Black;ForeColor=Color.White;KeyPreview=true;
   mp=new(vlc){EnableMouseInput=false,EnableKeyInput=false};
   view.MediaPlayer=mp;
   Controls.Add(view);Controls.Add(bar);
@@ -81,7 +81,7 @@ class Player:Form {
   if(!full)previous=WindowState;
   WindowState=FormWindowState.Normal;
   full=!full;bar.Visible=!full;
-  FormBorderStyle=full?FormBorderStyle.None:FormBorderStyle.Sizable;
+
   WindowState=full?FormWindowState.Maximized:previous;
  }
  void Tracks(bool audio){

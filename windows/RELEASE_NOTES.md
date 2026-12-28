@@ -1,5 +1,5 @@
-- Première édition Windows 10 et 11 x64 de WaxyTV. Installation pour le compte courant.
-- Mon IPTV avec Xtream, M3U par URL, guide XMLTV et replay Xtream selon le fournisseur.
-- Lecteur LibVLC avec plein écran, pistes, sous-titres et reprise. Navigateur WaxyStreamFree avec WebView2.
-- Profils locaux chiffrés, code parental au démarrage et canal de mise à jour Windows distinct.
-- L’installateur ne possède pas de certificat Authenticode. Les mises à jour vérifient une signature ECDSA propre à WaxyTV et le SHA-256. Internet est nécessaire si WebView2 manque.
+- Accueil illustré en plein écran sans bordure avec les ressources Android et un bouton Quitter.
+- F11 bascule entre le plein écran et la fenêtre sans bordure.
+- Le menu IPTV apparaît uniquement dans Mon IPTV.
+- WaxyStreamFree mémorise plusieurs sites par profil, avec test HTTPS, sélection immédiate, modification et suppression.
+- La recherche de mises à jour et le test des sites essaient aussi IPv4 si IPv6 tarde à répondre.

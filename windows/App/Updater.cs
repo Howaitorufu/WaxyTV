@@ -1,13 +1,39 @@
 using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Reflection;
 using System.Net.Http.Json;
 record Release(string versionName,string apkUrl,string installerUrl,string sha256,long size,string signature,string[] releaseNotes,string platform);
 static class Updater {
  const string Root="https://github.com/Howaitorufu/WaxyTV/releases/download/";
- static readonly HttpClient Http=new(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromMinutes(8)};
+ static readonly HttpClient Http=new(new SocketsHttpHandler{AllowAutoRedirect=false,ConnectCallback=Connect,ConnectTimeout=TimeSpan.FromSeconds(20)}){Timeout=TimeSpan.FromMinutes(8)};
+ // Stagger the address families when IPv6 is advertised but unreachable.
+ internal static async ValueTask<Stream> Connect(SocketsHttpConnectionContext context,CancellationToken cancel){
+  var host=context.DnsEndPoint;
+  var addresses=await Dns.GetHostAddressesAsync(host.Host,cancel);
+  using var race=CancellationTokenSource.CreateLinkedTokenSource(cancel);
+  async Task<Socket> Dial(IPAddress[] ips,int delay,CancellationToken token){
+   await Task.Delay(delay,token);
+   var socket=new Socket(ips[0].AddressFamily,SocketType.Stream,ProtocolType.Tcp){NoDelay=true};
+   try{await socket.ConnectAsync(ips,host.Port,token);return socket;}
+   catch{socket.Dispose();throw;}
+  }
+  var pending=addresses.GroupBy(a=>a.AddressFamily).Select((g,i)=>Dial(g.ToArray(),i*250,race.Token)).ToList();
+  while(pending.Count>0){
+   var task=await Task.WhenAny(pending);pending.Remove(task);
+   if(!task.IsCompletedSuccessfully&&pending.Count>0)continue;
+   var socket=await task;
+   race.Cancel();
+   foreach(var rest in pending)_=rest.ContinueWith(t=>{
+    if(t.IsCompletedSuccessfully)t.Result.Dispose();else _=t.Exception;
+   },TaskScheduler.Default);
+   return new NetworkStream(socket,true);
+  }
+  throw new HttpRequestException("Adresse introuvable");
+ }
  internal static bool Valid(Release r){
-  if(r.platform!="windows-x64"||!Version.TryParse(r.versionName,out var v)||v.ToString(3)!=r.versionName||v<=new Version(0,5,18)||r.size<1000000||r.size>1500000000||!string.IsNullOrEmpty(r.apkUrl))return false;
+  if(r.platform!="windows-x64"||!Version.TryParse(r.versionName,out var v)||v.ToString(3)!=r.versionName||v<=new Version(0,5,19)||r.size<1000000||r.size>1500000000||!string.IsNullOrEmpty(r.apkUrl))return false;
   string tag="v"+r.versionName;
   return new[]{tag,tag+"-windows"}.Any(t=>r.installerUrl==Root+t+"/WaxyTV."+tag+".exe");
  }
@@ -22,14 +48,16 @@ static class Updater {
   return info.ProductName=="WaxyTV"&&info.FileVersion==r.versionName+".0"&&info.OriginalFilename=="WaxyTV.Setup.dll";
  }
  static bool busy;
+ internal static string Result="";
  public static async Task Check(Form owner,bool manual){
   if(busy)return;busy=true;
   try{
    var r=await Http.GetFromJsonAsync<Release>("https://howaitorufu.github.io/WaxyTV/latest-windows.json")??throw new InvalidDataException();
    if(!Valid(r)){
-    if(r.versionName!="0.5.18")throw new InvalidDataException();
-    if(manual)MessageBox.Show(owner,"WaxyTV 0.5.18 est à jour.");return;
+    if(!Version.TryParse(r.versionName,out var remote)||remote>new Version(0,5,19))throw new InvalidDataException();
+    Result="current";if(manual&&!Program.Test)MessageBox.Show(owner,"Aucune version plus récente disponible.");return;
    }
+   if(Program.Test){Result="available";return;}
    using var dialog=new Form{Text="WaxyTV "+r.versionName,Width=540,Height=350,StartPosition=FormStartPosition.CenterParent};
    var install=new Button{Text="Installer",Dock=DockStyle.Bottom,Height=38,DialogResult=DialogResult.OK};
    dialog.Controls.Add(new TextBox{ReadOnly=true,Multiline=true,Dock=DockStyle.Fill,Text=string.Join(Environment.NewLine,r.releaseNotes)});
@@ -56,7 +84,7 @@ static class Updater {
    if(MessageBox.Show(owner,"Signature vérifiée. Lancer l’installation ?","WaxyTV",MessageBoxButtons.YesNo)==DialogResult.Yes){
     Process.Start(new ProcessStartInfo(path){UseShellExecute=true});owner.Close();
    }
-  }catch{if(manual&&!owner.IsDisposed)MessageBox.Show(owner,"Mise à jour indisponible ou invalide.");}
-  finally{busy=false;if(!owner.IsDisposed)owner.Text="WaxyTV 0.5.18";}
+  }catch(Exception ex){if(Program.Test){Result="error";Smoke.Log(ex.ToString());}if(manual&&!Program.Test&&!owner.IsDisposed)MessageBox.Show(owner,"Mise à jour indisponible ou invalide.");}
+  finally{busy=false;if(!owner.IsDisposed)owner.Text="WaxyTV 0.5.19";}
  }
 }

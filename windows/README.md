@@ -1,5 +1,11 @@
 # WaxyTV Windows x64
 
+## Version locale 0.5.19
+
+L’accueil sans bordure reprend les illustrations Android intégrées au moment de la compilation. F11 change de mode, Alt+F4 et Quitter ferment la fenêtre. Mon IPTV affiche le menu latéral. Dans WaxyStreamFree, ouvrir Mes sites pour tester une adresse HTTPS et changer de site actif. Les données restent propres à chaque profil. Les adresses GitHub utilisées par les tests sont limitées à un profil temporaire.
+
+## Version publiée
+
 [Télécharger 0.5.18](https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.18-windows/WaxyTV.v0.5.18.exe) · [Manifeste](https://howaitorufu.github.io/WaxyTV/latest-windows.json)
 
 Windows 10 et 11 x64. Lancer l’EXE puis utiliser le menu Démarrer. Le programme s’installe pour le compte courant. .NET et LibVLC sont inclus. Le programme d’installation Microsoft télécharge WebView2 si nécessaire. L’EXE ne possède pas de certificat Authenticode. Respecter les avertissements Windows. Contrôler le SHA-256 avec Get-FileHash et le comparer au champ sha256 du manifeste avant la première installation.
