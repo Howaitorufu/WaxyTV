@@ -1,0 +1,18 @@
+# WaxyTV Windows x64
+
+[Télécharger 0.5.18](https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.18-windows/WaxyTV.v0.5.18.exe) · [Manifeste](https://howaitorufu.github.io/WaxyTV/latest-windows.json)
+
+Windows 10 et 11 x64. Lancer l’EXE puis utiliser le menu Démarrer. Le programme s’installe pour le compte courant. .NET et LibVLC sont inclus. Le programme d’installation Microsoft télécharge WebView2 si nécessaire. L’EXE ne possède pas de certificat Authenticode. Respecter les avertissements Windows. Contrôler le SHA-256 avec Get-FileHash et le comparer au champ sha256 du manifeste avant la première installation.
+
+Dans Paramètres, saisir le serveur et les identifiants Xtream ou une URL M3U sans identifiant séparé. Privilégier HTTPS. XMLTV en texte clair non compressé, replay Xtream selon disponibilité et heure UTC. Utiliser uniquement des sources autorisées. Le profil actif stocke préférences, favoris, historique et reprise sous LocalAppData/WaxyTV/Data avec DPAPI. WebView2 conserve son propre profil. Le code parental est un verrou global au lancement, avec nouvelle saisie pour les paramètres, profils et navigateur. Il ne classe pas les programmes par âge.
+
+Tabulation et Entrée permettent de naviguer. Dans le lecteur, F11 bascule le plein écran, Échap le quitte, Espace met en pause, les flèches horizontales déplacent la lecture, les verticales règlent le volume et M coupe le son. Pour les pistes et formats, utiliser la barre en mode fenêtre.
+
+## Architecture et publication locale
+
+WinForms .NET 10 x64, LibVLCSharp et WebView2. Compose Desktop a été écarté pour cette édition car les vues Android, le stockage et les accès vidéo demandent une adaptation spécifique. Les deux clients partagent les conventions de version et la distribution Pages. Le code Kotlin reste indépendant. Les règles de catalogue et de reprise pourront être vérifiées sur des jeux de données communs.
+
+1. Depuis la racine, utiliser PowerShell 7, .NET SDK 10, Python avec OpenCV et NumPy, RTK et GitHub CLI. Ajuster les versions, les tests, les notes et les URL pour chaque édition. Exécuter `rtk proxy pwsh -File windows/tools/Build.ps1 -Work F:/IPTV/.tmp/windows-version` dans un dossier neuf. La clé privée CNG WaxyTV.Windows.Release.1 reste sous le compte de publication, non exportable. Ne pas la remplacer. Une perte nécessite une migration de confiance manuelle. Seule la clé publique est versionnée.
+2. Exécuter `rtk proxy python windows/tools/Test.py F:/IPTV/.tmp/windows-version`. Les deux installations isolées créent des raccourcis de test, lancent le client et utilisent un profil temporaire. Vérifier également l’affichage. Copier latest-windows.json dans windows, contrôler les exclusions et créer le commit local.
+3. Archiver par git archive le commit, les rapports, l’EXE, les notes, le manifeste et les empreintes dans Releases/Windows/vX.Y.Z. Vérifier selon Publication.MD. Après autorisation, pousser main, puis le tag dédié. Créer la Release avec --latest=false. Retélécharger l’EXE et comparer tous les octets avant Pages.
+4. Déclencher windows-pages.yml sur main avec android_sha256 égal au SHA-256 des octets publics de latest.json. Vérifier le manifeste public et l’EXE depuis installerUrl. Vérifier que latest.json et la dernière Release Android sont inchangés. Pour une Release commune, placer APK et EXE sur le tag vX.Y.Z, adapter installerUrl, publier Android via stable.yml puis Windows quand Android est visible. Les déploiements sont sérialisés et préservent l’autre manifeste.

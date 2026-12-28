@@ -1,0 +1,6 @@
+bin/
+obj/
+*.user
+*.exe
+*.zip
+!App/release.pem

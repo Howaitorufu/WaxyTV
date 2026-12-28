@@ -1,0 +1,6 @@
+WaxyTV Windows 0.5.18
+LibVLC 3.0.24, LibVLCSharp 3.10.2, VideoLAN et contributeurs.
+LGPL-2.1 ou ultérieure, voir LGPL.txt. Bibliothèques chargées dynamiquement.
+Sources https://download.videolan.org/pub/videolan/vlc/3.0.24/ et https://code.videolan.org/videolan/LibVLCSharp
+Microsoft WebView2, voir WebView2-LICENSE.txt et WebView2-NOTICE.txt.
+.NET 10 Windows Desktop Runtime, Microsoft et contributeurs, https://github.com/dotnet/runtime

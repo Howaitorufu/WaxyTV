@@ -1,0 +1,2 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>WinExe</OutputType><EnableCompressionInSingleFile>true</EnableCompressionInSingleFile><PublishSingleFile>true</PublishSingleFile><IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract><AssemblyName>WaxyTV.Setup</AssemblyName></PropertyGroup>
+<ItemGroup><EmbeddedResource Include="$(Payload)" LogicalName="app.zip" Condition="Exists('$(Payload)')"/></ItemGroup></Project>

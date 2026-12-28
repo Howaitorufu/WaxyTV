@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>WinExe</OutputType></PropertyGroup>
+<ItemGroup>
+<PackageReference Include="LibVLCSharp.WinForms" Version="3.10.2"/>
+<PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24"/>
+<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33"/>
+<EmbeddedResource Include="release.pem" LogicalName="release.pem"/>
+</ItemGroup><Target Name="RemoveWpf" BeforeTargets="ResolveAssemblyReferences"><ItemGroup><Reference Remove="@(Reference)" Condition="'%(Filename)'=='Microsoft.Web.WebView2.Wpf'"/></ItemGroup></Target></Project>

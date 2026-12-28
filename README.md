@@ -1,5 +1,9 @@
 # WaxyTV v0.5.18 · Source de référence
 
+[Windows 10 et 11 x64](windows/README.md) · [Installateur Windows](https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.18-windows/WaxyTV.v0.5.18.exe)
+
+## Android
+
 - Le lecteur plein écran dispose d’un fond noir derrière la vidéo et pendant les transitions.
 - Ajuster conserve le cadre entier pour les vidéos à pixels carrés. Remplir reste le choix initial.
 - Le diagnostic facultatif permet de comparer la surface et le décodeur avec et sans menu sur Fire TV.
