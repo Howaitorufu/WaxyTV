@@ -1,3 +1,3 @@
-- Le lecteur plein écran dispose d’un fond noir derrière la vidéo et pendant les transitions.
-- Ajuster conserve le cadre entier pour les vidéos à pixels carrés. Remplir reste le choix initial.
-- Le diagnostic facultatif permet de comparer la surface et le décodeur avec et sans menu sur Fire TV.
+- Direct, Films et Séries ouvrent une catégorie du fournisseur sans charger tout le catalogue.
+- Le Direct privilégie FR| FRANCE FHD puis la première catégorie disponible, sans lancer de chaîne.
+- Dans Réglages → Mon compte, choisissez une catégorie de lancement par profil ou Automatique.

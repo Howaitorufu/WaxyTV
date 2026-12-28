@@ -1,8 +1,12 @@
-# WaxyTV v0.5.18 · Source de référence
+# WaxyTV v0.5.19 · Source de référence
 
 [Windows 10 et 11 x64](windows/README.md) · [Installateur Windows](https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.18-windows/WaxyTV.v0.5.18.exe)
 
 ## Android
+
+- Direct, Films et Séries ouvrent une catégorie du fournisseur sans charger tout le catalogue.
+- Le Direct privilégie FR| FRANCE FHD puis la première catégorie disponible, sans lancer de chaîne.
+- Dans Réglages → Mon compte, choisissez une catégorie de lancement par profil ou Automatique.
 
 - Le lecteur plein écran dispose d’un fond noir derrière la vidéo et pendant les transitions.
 - Ajuster conserve le cadre entier pour les vidéos à pixels carrés. Remplir reste le choix initial.

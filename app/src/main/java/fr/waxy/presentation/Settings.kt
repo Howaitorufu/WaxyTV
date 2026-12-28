@@ -60,6 +60,8 @@ import androidx.compose.foundation.lazy.grid.*
     Text(vm.appearance.saved.label+"   ›")
    }
   }
+  Heading("Mon compte")
+  LiveStartPicker(vm,p)
   Heading("Bibliothèque   ·   "+p.name)
   Text(if(p.guideUpdated==0L)"Guide TV · non synchronisé" else "Guide TV · "+time(p.guideUpdated,"dd/MM/yyyy HH:mm"),Modifier.padding(8.dp),color=muted)
   Text(if(p.updated==0L)"Catalogue · non synchronisé" else "Catalogue · "+time(p.updated,"dd/MM/yyyy HH:mm"),Modifier.padding(8.dp),color=muted)
@@ -153,5 +155,34 @@ import androidx.compose.foundation.lazy.grid.*
   if(confirm=="profil"||confirm=="cache")CompositionLocalProvider(LocalFocusMemory provides null){AlertDialog(onDismissRequest={confirm=""},title={Text(if(confirm=="profil")"Supprimer ${p.name} et son historique ?" else "Vider le cache de ${p.name} ?")},
     confirmButton={WaxyButton("Confirmer"){if(!vm.busy){vm.clear(p,confirm=="profil");confirm=""}}},
     dismissButton={WaxyButton("Annuler"){confirm=""}})}
+ }
+}
+
+@Composable private fun LiveStartPicker(vm:Model,p:Profile){
+ val options=vm.options
+ val groups by remember(p.id,options.adult){
+  vm.dao.groups(p.id,LIVE,options.adult,"")
+ }.collectAsState(emptyList())
+ val preference=options.liveStart
+ var saved by remember(p.id){mutableStateOf(preference.get(p.id))}
+ var expanded by remember(p.id){mutableStateOf(false)}
+ val current=saved?.takeIf{it in groups}
+ Text("Catégorie de lancement du Direct",Modifier.padding(8.dp))
+ Action(current ?: "Automatique",false,Modifier.fillMaxWidth()){expanded=true}
+ if(expanded)CompositionLocalProvider(LocalFocusMemory provides null){
+  fun choose(value:String?){
+   preference.set(p.id,value)
+   saved=value
+   expanded=false
+  }
+  AlertDialog(onDismissRequest={expanded=false},title={Text("Catégorie de lancement du Direct")},
+   text={
+    LazyColumn(Modifier.heightIn(max=360.dp)){
+     item{Action("Automatique",current==null,Modifier.fillMaxWidth()){choose(null)}}
+     items(groups.filter{it.isNotBlank()}){group->
+      Action(group,current==group,Modifier.fillMaxWidth()){choose(group)}
+     }
+    }
+   },confirmButton={WaxyButton("Annuler"){expanded=false}})
  }
 }

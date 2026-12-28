@@ -51,7 +51,11 @@ import fr.waxy.player.Video
   }
   var detail by remember{mutableStateOf<Card?>(null)}
   val saved=rememberSaveableStateHolder()
-  fun select(page:String){tab=page;detail=null}
+  fun select(page:String){
+   if(page==LIVE && tab!=LIVE && tab!=GUIDE)saved.removeState(LIVE)
+   tab=page
+   detail=null
+  }
   BackHandler(tab!=START){select(if(tab==GUIDE)LIVE else START)}
   val current=editing
   if(current!=null){

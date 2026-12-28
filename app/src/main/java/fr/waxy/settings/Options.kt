@@ -6,6 +6,9 @@ import androidx.compose.runtime.*
 
 class Options(context:Context){
  private val prefs=context.getSharedPreferences("options",0)
+ val liveStart=LiveStart({prefs.getString(it,null)}){key,value->
+  prefs.edit().putString(key,value).apply()
+ }
  private val kidsModePreference=KidsModePreference(object:KidsModeStorage{
   override fun read(defaultValue:Boolean)=prefs.getBoolean("kidsMode",defaultValue)
   override fun write(enabled:Boolean){prefs.edit().putBoolean("kidsMode",enabled).apply()}

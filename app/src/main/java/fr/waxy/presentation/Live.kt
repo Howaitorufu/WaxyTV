@@ -20,15 +20,26 @@ import androidx.compose.ui.input.key.*
 
 @Composable fun Live(vm:Model,p:Profile,tab:String,wide:Boolean,select:(String)->Unit){
  val adult=vm.options.adult
- var category by rememberSaveable{mutableStateOf("")}
+ var manual by rememberSaveable{mutableStateOf("")}
  var page by rememberSaveable{mutableIntStateOf(0)}
  var recent by rememberSaveable{mutableStateOf(false)}
  var chosen by rememberSaveable{mutableStateOf("")}
  val guide=tab==GUIDE
  val replay=tab==REPLAY
- val groups by remember(adult){vm.dao.groups(p.id,LIVE,adult,"")}.collectAsState(emptyList())
+ val groups by remember(p.id,adult,LIVE){vm.dao.groups(p.id,LIVE,adult,"")}.collectAsState(emptyList())
+ val category=remember(groups,manual,recent){
+  if(recent || replay) "" else manual.takeIf{it.isNotBlank() && it in groups}
+   ?: fr.waxy.settings.launchCategory(groups,if(tab==LIVE)vm.options.liveStart.get(p.id) else null,tab==LIVE).orEmpty()
+ }
+ LaunchedEffect(category){
+  if(category.isNotEmpty() && manual.isNotEmpty() && manual!=category){
+   manual=""
+   page=0
+   chosen=""
+  }
+ }
  val now=clock()
- fun choose(value:String,history:Boolean=false){recent=history;category=value;page=0;chosen=""}
+ fun choose(value:String,history:Boolean=false){recent=history;manual=value;page=0;chosen=""}
  Row(Modifier.horizontalScroll(rememberScrollState())){
   if(!replay)WaxyButton(if(guide)"‹ Chaînes" else GUIDE,true){select(if(guide)LIVE else GUIDE)}
   if(tab==LIVE)WaxyButton("Dernière chaîne"){vm.last(p)}
@@ -36,17 +47,15 @@ import androidx.compose.ui.input.key.*
  }
  if((!wide||guide)&&!replay)LazyRow{
   if(!guide)item{WaxyCategoryChip("Récemment regardées",recent){choose("",true)}}
-  item{WaxyCategoryChip("Tout",category==""&&!recent){choose("")}}
-  items(groups.filter{it!=""}){g->WaxyCategoryChip(g,g==category){choose(g)}}
+  items(groups.filter{it.isNotBlank()}){g->WaxyCategoryChip(g,g==category){choose(g)}}
  }
  Row(Modifier.fillMaxSize()){
   if(wide&&!guide&&!replay)LazyColumn(Modifier.fillMaxWidth(if(minimal).25f else .23f).padding(end=8.dp)){
    item{Heading("Catégories")}
    item{Action("Récemment regardées",recent,Modifier.fillMaxWidth()){choose("",true)}}
-   item{Action("Toutes",category==""&&!recent,Modifier.fillMaxWidth()){choose("")}}
-   items(groups.filter{it!=""}){g->Action(g,g==category,Modifier.fillMaxWidth()){choose(g)}}
+   items(groups.filter{it.isNotBlank()}){g->Action(g,g==category,Modifier.fillMaxWidth()){choose(g)}}
   }
-  key(category,page,recent){
+  if(category.isNotEmpty() || recent || replay)key(category,page,recent){
    val list by remember(adult){if(recent)vm.dao.shelf(p.id,listOf(LIVE),"recent",adult) else vm.dao.browse(p.id,LIVE,category,"",adult,"",false,false,replay,page*80)}.collectAsState(emptyList())
    val cards=list.take(80)
    val versions=remember(cards,recent,guide,replay){
@@ -105,7 +114,7 @@ import androidx.compose.ui.input.key.*
      ChannelInfo(vm,selected,programmes[selected.item.channel].orEmpty(),now,true){play(selected)}
     }
    }
-  }
+  } else if(!vm.busy)Text("Aucune catégorie disponible.",Modifier.padding(16.dp),color=muted)
  }
 }
 @Composable private fun ChannelInfo(vm:Model,c:Card,shows:List<Show>,now:Long,wide:Boolean,play:()->Unit){
