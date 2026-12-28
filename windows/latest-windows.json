@@ -3,8 +3,8 @@
   "platform": "windows-x64",
   "installerUrl": "https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.18-windows/WaxyTV.v0.5.18.exe",
   "size": 159025476,
-  "sha256": "4012f2ceb41f09c05a1eadf5d8f43ff3e372aa4e965b44095c97eeeddfa64161",
-  "signature": "6qjVE/GaU0MiBxv6ULkdrIiE120Hyv7+QoTuJ3I/vzvWi71hUFmCSSZpORmuEBoCyYHH8fnqOw90LWD0rOUotA==",
+  "sha256": "784a07416b659a9921670091b3a608971679875d870169ab01d554423b491473",
+  "signature": "wEU4+Lncu+7AqZNNFMEh7M6JvKVrVJBwII5+K6bdJxZfycMz7ZwLfl8v3sYfjNuPwh4Vc1daSIlf5ChbKK1J6g==",
   "releaseNotes": [
     "Première édition Windows 10 et 11 x64 de WaxyTV. Installation pour le compte courant.",
     "Mon IPTV avec Xtream, M3U par URL, guide XMLTV et replay Xtream selon le fournisseur.",
