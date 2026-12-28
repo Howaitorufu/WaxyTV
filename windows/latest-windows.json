@@ -1,15 +1,16 @@
 {
-  "versionName": "0.5.19",
+  "versionName": "0.5.21",
   "platform": "windows-x64",
-  "installerUrl": "https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.19-windows/WaxyTV.v0.5.19.exe",
-  "size": 160000324,
-  "sha256": "36d9e76014ab3c6e8d7d11438147b996e7f95eb0ac6fd1347f1324059e4ba2a7",
-  "signature": "IlqRprhJdSELb6KOzNsAeDSOmumIZ8zlGiS34dNmLTc/OXTairEh3uIpj0YIkur9o5sfJsU650eY4JpVWwAQWQ==",
+  "installerUrl": "https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.21-windows/WaxyTV.v0.5.21.exe",
+  "size": 160186180,
+  "sha256": "e7da34f8172a8183d98be1079ee9f6396b39253076148ba9d5e7ff91fb649574",
+  "signature": "aH82iCUtFuHWF9y1/HOIkeYv8BMkjsLXBzZhWURspmcaFVIPtab3GYi6B/gOZpahbsucPUgxRPaYUVrl6Eh4pw==",
   "releaseNotes": [
-    "Accueil illustré en plein écran sans bordure avec les ressources Android et un bouton Quitter.",
-    "F11 bascule entre le plein écran et la fenêtre sans bordure.",
-    "Le menu IPTV apparaît uniquement dans Mon IPTV.",
-    "WaxyStreamFree mémorise plusieurs sites par profil, avec test HTTPS, sélection immédiate, modification et suppression.",
-    "La recherche de mises à jour et le test des sites essaient aussi IPv4 si IPv6 tarde à répondre."
+    "Rendu des angles arrondis sur le fond réel de la page, avec des contours de sélection plus fins.",
+    "Logo et icône Windows transparents en dix tailles.",
+    "Accueil simplifié avec deux cartes entièrement cliquables.",
+    "Barre flottante WaxyStreamFree animée, identité du site et sélecteur sombre pour les onglets.",
+    "Nouvel accueil IPTV par profil avec recherche, rubriques, visuels disponibles et progression mesurée.",
+    "Commandes harmonisées pour les profils, les sites, les réglages et le lecteur."
   ]
 }
