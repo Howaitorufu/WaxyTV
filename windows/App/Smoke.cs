@@ -2,40 +2,77 @@ using System.Security.Cryptography;
 using System.Text.Json;
 static class Smoke {
  static readonly object gate=new();
- static readonly string Root=Path.Combine(Path.GetTempPath(),"WaxyTV-Test520");
+ static readonly string Root=Path.Combine(Path.GetTempPath(),"WaxyTV-Test521");
  public static void Log(string text){Directory.CreateDirectory(Root);lock(gate)File.AppendAllText(Path.Combine(Root,"result.txt"),text+Environment.NewLine);}
  static void Check(bool v,string label){if(!v)throw new Exception(label);Log(label);}
  public static async Task Run(Home home){
   try{
-   var legacy=Path.Combine(Path.GetTempPath(),"WaxyTV-Test519","Isolated","profiles.dat");
+   var legacy=Path.Combine(Path.GetTempPath(),"WaxyTV-Test520","Isolated","profiles.dat");
    if(File.Exists(legacy)){
     var current=Store.Dir;
-    Store.Dir=Directory.CreateTempSubdirectory("Migration520").FullName;
+    Store.Dir=Directory.CreateTempSubdirectory("Migration521").FullName;
     File.Copy(legacy,Path.Combine(Store.Dir,"profiles.dat"));
     var migrated=Store.Load();migrated.Save();
     var old=Store.Load().Profiles.Single();
-    Check(old.Sites.Count==2&&old.Site==old.Sites[1].Url,"Migration DPAPI 0.5.19 isolated sites");
+    Check(old.Sites.Count==2&&old.Site==old.Sites[1].Url,"Migration DPAPI 0.5.20 isolated sites");
     Store.Dir=current;
    }
    home.TopMost=true;await Task.Delay(350);
    Check(home.Visible&&home.Controls.Count==2,"Home");
    void Capture(string name){
     using var bitmap=new Bitmap(home.Width,home.Height);
-    if(name is not ("browser" or "player" or "video2" or "opening" or "closing"))home.DrawToBitmap(bitmap,new Rectangle(Point.Empty,home.Size));else using(var g=Graphics.FromImage(bitmap))g.CopyFromScreen(home.PointToScreen(Point.Empty),Point.Empty,home.Size);
+    if(name is not ("browser" or "browserWindow" or "playerWindow" or "player" or "video2" or "tabmenu" or "opening" or "closing"))home.DrawToBitmap(bitmap,new Rectangle(Point.Empty,home.Size));else using(var g=Graphics.FromImage(bitmap))g.CopyFromScreen(home.PointToScreen(Point.Empty),Point.Empty,home.Size);
     bitmap.Save(Path.Combine(Root,name+".png"),System.Drawing.Imaging.ImageFormat.Png);
+    if(name is "dashboard" or "catalog" or "profiles" or "settings" or "first" or "sites" or "resume"){
+     var bounds=home.Bounds;home.Size=new Size(1920,1080);home.PerformLayout();
+     using var smaller=new Bitmap(1920,1080);
+     home.DrawToBitmap(smaller,new Rectangle(Point.Empty,smaller.Size));
+     smaller.Save(Path.Combine(Root,name+"1920.png"),System.Drawing.Imaging.ImageFormat.Png);
+     home.Bounds=bounds;
+    }
    }
    IEnumerable<Control> Children(Control c)=>c.Controls.Cast<Control>().Where(x=>x.Visible).SelectMany(x=>Children(x).Prepend(x));
    Button Find(string text)=>Children(home).OfType<Button>().First(b=>b.Text==text);
    void Click(string text)=>Find(text).PerformClick();
    Check(home.Bounds==Screen.FromControl(home).Bounds&&home.FormBorderStyle==FormBorderStyle.None,"Borderless startup");
    Capture("home");
+   using(var host=new Panel{Size=new Size(850,494),BackColor=Color.Orchid}){
+    host.Paint+=(_,args)=>args.Graphics.FillRectangle(Brushes.Gold,425,0,425,494);
+    home.Controls.Add(host);host.BringToFront();
+    using var image=new Bitmap(850,494,System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+    foreach(var sample in new SurfaceButton[]{new Tile("Mon IPTV",()=>{},850,494,"tv"),new Pill{Text="Accueil"},new Feature(),new Identity(new(),true),new Choice()}){
+     using(sample){
+      sample.Size=host.Size;host.Controls.Add(sample);
+      foreach(var state in new[]{"normal","hover","pressed","focus","disabled"}){
+       sample.TestState(state);sample.DrawToBitmap(image,host.ClientRectangle);
+       foreach(var x in new[]{0,849})foreach(var y in new[]{0,493})
+        CheckCorner(image.GetPixel(x,y),x==0?Color.Orchid:Color.Gold,sample.GetType().Name);
+      }
+     }
+    }
+    void CheckCorner(Color pixel,Color expected,string name){
+     if(pixel.ToArgb()!=expected.ToArgb())throw new Exception($"Corner {name} {pixel} vs {expected}");
+    }
+    Log("100 corner pixels on contrasting backgrounds");
+   }
+   var mark=Look.Image("mark");
+   Check(mark.GetPixel(0,0).A==0&&mark.GetPixel(mark.Width/2,mark.Height/2).A==0,"Transparent logo");
+
+   var action=(SurfaceButton)Find("Mettre à jour");
+   action.TestState("hover");await Task.Delay(260);Capture("hover");
+   action.TestState("pressed");await Task.Delay(100);Capture("pressed");action.TestState("normal");
+   action.Focus();await Task.Delay(240);Capture("focus");
+   action.Enabled=false;await Task.Delay(250);Capture("disabled");action.Enabled=true;
+   Find("Mon IPTV").Focus();
    home.Preview();await Task.Delay(1100);Capture("opening");await Task.Delay(1800);
+   Log($"Screen {home.Width}x{home.Height} DPI {home.DeviceDpi}");
    var original=home.Bounds;
+   home.Size=new Size(1920,1080);await Task.Delay(320);Capture("home1920");
    home.Size=new Size(1366,768);await Task.Delay(150);
    Check(Find("Mon IPTV").Width>570&&Find("Quitter").Right<=home.Width,"1366 layout");
    Capture("home1366");home.Bounds=original;await Task.Delay(200);
    var initial=home.Bounds;home.TestF11();Check(initial!=home.Bounds,"F11 window");Check(Find("Plein écran").Enabled,"Window caption");
-   var rect=home.Bounds;home.BeginDrag(new(0,0),0,0);home.DragTo(new(12,9));home.EndDrag();
+   await Task.Delay(300);Capture("window");var rect=home.Bounds;home.BeginDrag(new(0,0),0,0);home.DragTo(new(12,9));home.EndDrag();
    Check(home.Left==rect.Left+12&&home.Top==rect.Top+9,"Drag geometry");
    home.BeginDrag(new(0,0),1,1);home.DragTo(new(15,8));home.EndDrag();
    Check(home.Width==rect.Width+15&&home.Height==rect.Height+8,"Resize geometry");
@@ -64,9 +101,17 @@ static class Smoke {
    }
    const string first="https://github.com/Howaitorufu/WaxyTV",second="https://github.com/Howaitorufu/WaxyTV/releases";
    await Save("WaxyTV",first);await Loaded(first);await Task.Delay(1800);home.Shortcut(Keys.F6);await Task.Delay(160);Capture("browser");
+   home.TestF11();await Task.Delay(400);Capture("browserWindow");home.TestF11();await Task.Delay(350);
    var firstWeb=home.Web!;Click("+ Onglet");await Task.Delay(400);
-   Check(Children(home).OfType<ComboBox>().Single().Items.Count==2,"Tabs");home.Shortcut(Keys.Control|Keys.W);await Loaded(first);
-   Check(Children(home).OfType<ComboBox>().Single().Items.Count==1&&home.Web==firstWeb,"Ctrl+W");Click("Mes sites");
+   var chooser=Children(home).OfType<Choice>().Single();
+   Check(chooser.Items.Count==2,"Tabs");chooser.PerformClick();await Task.Delay(350);
+   Check(chooser.Popup?.Visible==true,"Dark tab menu");Capture("tabmenu");
+   chooser.Popup!.Items[0].PerformClick();chooser.Popup?.Close();await Task.Delay(120);
+   Check(home.Web==firstWeb,"Tab switch");chooser.PerformClick();await Task.Delay(100);
+   chooser.Popup!.Items[1].PerformClick();chooser.Popup?.Close();await Task.Delay(120);
+   Check(home.Web!=firstWeb,"Tab return");
+   home.Shortcut(Keys.Control|Keys.W);await Loaded(first);
+   Check(Children(home).OfType<Choice>().Single().Items.Count==1&&home.Web==firstWeb,"Ctrl+W");Click("Mes sites");
    await Save("Versions",second);
    Click("Versions");await Loaded(second);Click("Mes sites");
    Click("Modifier");await Save("Projet WaxyTV",first);
@@ -86,12 +131,12 @@ static class Smoke {
    s.Pin=Store.Hash("1234",RandomNumberGenerator.GetBytes(16));s.Save();
    var restored=Store.Load();
    Check(restored.Profiles[0].Mode=="Zoom"&&restored.Profiles[0].Favorites.Single().Id=="T"&&restored.Allows("1234")&&!restored.Allows("0000"),"DPAPI M3U PIN");
-   var r=new Release("0.5.21","","https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.21-windows/WaxyTV.v0.5.21.exe","",2000000,"",[],"windows-x64");
+   var r=new Release("0.5.22","","https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.22-windows/WaxyTV.v0.5.22.exe","",2000000,"",[],"windows-x64");
    Check(Updater.Valid(r)&&!Updater.Valid(r with{platform="android"})&&!Updater.Valid(r with{installerUrl=r.installerUrl+".apk"})&&!Updater.Valid(r with{versionName="0.5.17"}),"Windows-only update");
    var manifest=Path.Combine(Root,"latest-windows.json");
    if(File.Exists(manifest)){
     var m=JsonSerializer.Deserialize<Release>(File.ReadAllText(manifest))!;
-    string path=Path.Combine(Root,"WaxyTV.v0.5.20.exe");
+    string path=Path.Combine(Root,"WaxyTV.v0.5.21.exe");
     Check(Updater.Verify(m,path)&&!Updater.Verify(m with{signature=Convert.ToBase64String(new byte[64])},path)&&!Updater.Verify(m with{sha256="00"},path),"Setup signature + SHA + rejection");
    }
    using var server=new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback,0);
@@ -135,7 +180,7 @@ static class Smoke {
    Check(live.Id==show.Channel&&catalog.Replay(live,show).Link.Contains("/timeshift/a/b/60/"),"Xtream XMLTV Replay");
    File.WriteAllText(playlist,"#EXTM3U\n#EXTINF:-1,Émission locale\n"+url+"live\n#EXTINF:-1,Test audiovisuel\n"+url+"fixture.mp4");
    home.Configure(playlist);Click("Mon IPTV");await Task.Delay(300);Capture("profiles");Click("Principal");
-   await Task.Delay(500);Capture("catalog");
+   await Task.Delay(500);Capture("dashboard");Click("Direct");await Task.Delay(450);Capture("catalog");
    var liveList=Children(home).OfType<ListBox>().Single();
    Check(liveList.SelectedItem is Entry {Title:"Émission locale"},"M3U UTF-8");
    var search=Children(home).OfType<TextBox>().Single();
@@ -154,14 +199,15 @@ static class Smoke {
    var frames=player.Pictures;var audio=player.Audio;await Task.Delay(750);
    Check(home.player==player&&player.Pictures>frames&&player.Audio>audio,"Audio and video advancing after seek");Log(player.Stats);
    player.Wake();Capture("video2");
-   foreach(string mode in new[]{"Ajuster","Zoom","Remplir","16:9","4:3"}){Children(home).OfType<ComboBox>().Single().SelectedItem=mode;await Task.Delay(250);}
+   foreach(string mode in new[]{"Ajuster","Zoom","Remplir","16:9","4:3"}){Children(home).OfType<Choice>().Single().SelectedItem=mode;await Task.Delay(250);}
    home.TestF11();await Task.Delay(500);
+   player.Wake();await Task.Delay(160);Capture("playerWindow");
    Check(player.FindForm()==home&&player.Position>1000,"Fullscreen and formats");
    home.TestF11();home.Shortcut(Keys.Escape);
    Check(Store.Load().Profiles[0].Resume.Count==1,"Resume saved");
    Check(Store.Load().Profiles[0].History.Single().Title=="Test audiovisuel","History saved");
    Check(Children(home).OfType<ListBox>().Single().SelectedItem is Entry {Title:"Test audiovisuel"},"Catalogue restored");
-   home.Start();await Task.Delay(150);
+   Click("Accueil");await Task.Delay(600);Capture("resume");home.Start();await Task.Delay(150);
    home.FormClosed+=(_,_)=>{if(Environment.ExitCode==0){Log("Quit");Log("OK");}};
    home.TestClosing=true;Click("Quitter");await Task.Delay(650);Capture("closing");await Task.Delay(1100);
   }catch(Exception e){Log(e.ToString());Environment.ExitCode=2;}

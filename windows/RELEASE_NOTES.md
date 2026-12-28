@@ -1,5 +1,6 @@
-- Accueil Windows sans bordure, bascule F11, position mémorisée et animations du logo.
-- Profils Xtream, M3U et fichier avec avatar, réglages et protection par PIN.
-- WaxyStreamFree avec cartes de sites HTTPS, onglets internes et barre flottante accessible par F6.
-- Catalogue illustré avec recherche, favoris, historique et reprise.
-- Lecteur LibVLC intégré avec volume, pistes disponibles, progression et sauts de 15 secondes sur les sources compatibles.
+- Rendu des angles arrondis sur le fond réel de la page, avec des contours de sélection plus fins.
+- Logo et icône Windows transparents en dix tailles.
+- Accueil simplifié avec deux cartes entièrement cliquables.
+- Barre flottante WaxyStreamFree animée, identité du site et sélecteur sombre pour les onglets.
+- Nouvel accueil IPTV par profil avec recherche, rubriques, visuels disponibles et progression mesurée.
+- Commandes harmonisées pour les profils, les sites, les réglages et le lecteur.

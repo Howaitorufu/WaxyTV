@@ -1,5 +1,5 @@
 using System.Drawing.Drawing2D;
-sealed class Feature:Button {
+sealed class Feature:SurfaceButton {
  static readonly HttpClient http=new(){Timeout=TimeSpan.FromSeconds(7),MaxResponseContentBufferSize=6000000};
  CancellationTokenSource? loading;
  Entry? entry;
@@ -10,7 +10,10 @@ sealed class Feature:Button {
   MouseEnter+=(_,_)=>Invalidate();MouseLeave+=(_,_)=>Invalidate();
   DoubleBuffered=ResizeRedraw=true;Cursor=Cursors.Hand;FlatStyle=FlatStyle.Flat;
  }
- public async void ShowEntry(Entry? value){
+ float progress;
+ public async void ShowEntry(Entry? value,Profile? profile=null){
+  if(profile!=null&&value!=null&&profile.Durations.GetValueOrDefault(value.Link)>0)
+   progress=Math.Clamp((float)profile.Resume.GetValueOrDefault(value.Link)/profile.Durations[value.Link],0,1);
   if(Equals(value,entry)||IsDisposed)return;
   loading?.Cancel();loading?.Dispose();loading=new();
   var token=loading.Token;entry=value;AccessibleName=value?.Title;
@@ -27,8 +30,8 @@ sealed class Feature:Button {
  }
  protected override void OnPaint(PaintEventArgs e){
   if(Width<10||Height<10)return;
-  var g=e.Graphics;Look.Smooth(g);g.Clear(Look.Ink);
-  using var path=Look.Round(new(2,7,Width-5,Height-15),18);g.SetClip(path);
+  var g=e.Graphics;Composite(g);
+  using var path=Look.Round(new(2,7,Width-5,Height-15),18);var state=g.Save();g.SetClip(path,CombineMode.Intersect);
   using var art=Identity.Crop(picture??Look.Image("waves"),Width,Height);
   g.DrawImageUnscaled(art,0,0);
   using var gradient=new LinearGradientBrush(ClientRectangle,Look.Panel,Color.Transparent,0f);
@@ -44,7 +47,12 @@ sealed class Feature:Button {
    Look.Text(g,"▷  Ouvrir",31,Height*.69f+17,18,true,Look.Ink,155,true);
   }
   }
-  g.ResetClip();using var pen=new Pen(Focused||ClientRectangle.Contains(PointToClient(Cursor.Position))?Look.Mint:Look.Edge,2);g.DrawPath(pen,path);
+  if(progress>0){
+   Look.Box(g,16,Height-24,Width-32,5,2,Look.Edge);
+   Look.Box(g,16,Height-24,(Width-32)*progress,5,2,Look.Mint);
+  }
+  if(Down){using var shade=new SolidBrush(Color.FromArgb(55,Look.Mint));g.FillRectangle(shade,ClientRectangle);}
+  g.Restore(state);using var pen=new Pen(Focused||ClientRectangle.Contains(PointToClient(Cursor.Position))?Look.Mint:Look.Edge,2);g.DrawPath(pen,path);
  }
  protected override void Dispose(bool disposing){
   if(disposing){loading?.Cancel();loading?.Dispose();loading=null;picture?.Dispose();}

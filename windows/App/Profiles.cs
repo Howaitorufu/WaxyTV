@@ -15,7 +15,7 @@ partial class Home {
     var card=new Identity(profile,profile==P);
     card.Click+=(_,_)=>{
      store.Index=store.Profiles.IndexOf(profile);store.Save();
-     if(profile.Source=="")Editor(profile,false);else _=Browse("Direct");
+     if(profile.Source=="")Editor(profile,false);else _=Dashboard();
     };
     scene.Put(card,x,363,570,355);
     scene.Button("Modifier",()=>Editor(profile,false),x,735,270);
@@ -38,11 +38,11 @@ partial class Home {
   bool create=profile.Source=="";
   var scene=new ProfileScene(settings?"Réglages":create?"Créer "+(store.Profiles.Count==1&&P.Source==""?"votre premier":"un")+" profil":"Modifier le profil",true);
   body.Controls.Add(scene);
-  void Cancel(){if(settings)_=Browse("Direct");else if(store.Profiles.Count==1&&P.Source=="")Start();else Profiles();}
+  void Cancel(){if(settings)_=Dashboard();else if(store.Profiles.Count==1&&P.Source=="")Start();else Profiles();}
   scene.Button("Accueil",Start,1530,55,300);
   TextBox Field(string caption,string value,int y,bool secret=false,int x=405,int width=658){
    var box=new TextBox{Text=value,Width=width,UseSystemPasswordChar=secret,BackColor=Look.Ink,ForeColor=Color.White,BorderStyle=BorderStyle.FixedSingle,AccessibleName=caption};
-   scene.Caption(box,caption,x,y,width);return box;
+   Skin.Field(box);scene.Caption(box,caption,x,y,width);return box;
   }
   var name=Field("Nom du profil",profile.Name,427);
   var src=Field("Serveur / URL / fichier M3U",profile.Source,532,true);
@@ -81,7 +81,7 @@ partial class Home {
   Switch(type);
   var pin=new TextBox();
   var reduced=new CheckBox{BackColor=Look.Panel,ForeColor=Color.White,Text="Réduire les animations",Checked=store.Reduced};
-  var format=new ComboBox{BackColor=Look.Ink,ForeColor=Color.White,FlatStyle=FlatStyle.Flat,DropDownStyle=ComboBoxStyle.DropDownList};
+  var format=new Choice{BackColor=Look.Ink,ForeColor=Color.White,FlatStyle=FlatStyle.Flat,};
   if(settings){
    format.Items.AddRange(["Ajuster","Remplir","Zoom","16:9","4:3"]);format.SelectedItem=profile.Mode;
    scene.Caption(format,"Lecture vidéo   ·   Format préféré",1230,390,525);
@@ -99,22 +99,26 @@ partial class Home {
    }
    if(settings){
     if(pin.Text!="")store.Pin=pin.Text=="-"?"":Store.Hash(pin.Text,System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
-    profile.Mode=format.Text;store.Reduced=reduced.Checked;
+    profile.Mode=format.SelectedItem;store.Reduced=reduced.Checked;
    }
    profile.Name=name.Text.Trim();profile.Avatar=avatar;profile.Source=src.Text;profile.Guide=guide.Text;
    profile.User=type==0?user.Text:"";profile.Password=type==0?pass.Text:"";
    if(!store.Profiles.Contains(profile))store.Profiles.Add(profile);
-   store.Index=store.Profiles.IndexOf(profile);store.Save();_=Browse("Direct");
+   store.Index=store.Profiles.IndexOf(profile);store.Save();_=Dashboard();
   },405,933,380,true);
   scene.Button("Annuler",Cancel,800,933,263);
  }
 }
 class ProfileScene(string title,bool edit=false):Scene {
- readonly List<(Control box,string label,int x,int y)> captions=[];
+ readonly List<(Control box,string label,int x,int y,int width)> captions=[];
  public void Put(Control c,int x,int y,int w,int h)=>Place(c,x,y,w,h);
  public Tile Button(string text,Action action,int x,int y,int w,bool primary=false)=>ActionTile(text,action,x,y,w,74,"",primary);
  public void Caption(Control c,string text,int x,int y,int w){
-  captions.Add((c,text,x,y));Place(c,x,y,w,53);
+  captions.Add((c,text,x,y,w));
+  if(c is TextBox){
+   c.GotFocus+=(_,_)=>Invalidate();c.LostFocus+=(_,_)=>Invalidate();
+   Place(c,x+18,y+7,w-36,42);
+  }else Place(c,x,y,w,53);
  }
  protected override void Draw(Graphics g){
   g.DrawImage(Look.Image("mark"),78,53,70,78);Look.Text(g,"WaxyTV",171,87,55,true);
@@ -125,10 +129,13 @@ class ProfileScene(string title,bool edit=false):Scene {
   Look.Text(g,"Mon compte",101,326,34,true,Look.Mint);
   if(title=="Réglages")Look.Box(g,1170,269,652,760,28,Look.Panel,Look.Edge);
   else Look.Art(g,"television",1170,325,690,515,Look.Ink,.84f,.12f);
-  foreach(var item in captions)if(item.box.Visible)Look.Text(g,item.label,item.x,item.y-28,28,true,Look.Muted);
+  foreach(var item in captions)if(item.box.Visible){
+   Look.Text(g,item.label,item.x,item.y-28,28,true,Look.Muted);
+   if(item.box is TextBox)Look.Box(g,item.x,item.y-2,item.width,55,14,Look.Ink,item.box.Focused?Look.Mint:Look.Edge,2);
+  }
  }
 }
-class Identity:Button {
+class Identity:SurfaceButton {
  readonly Profile data;
  readonly bool active,compact;
  Bitmap? avatar;
@@ -148,9 +155,9 @@ class Identity:Button {
  }
  protected override void OnPaint(PaintEventArgs e){
   if(Width<4||Height<4)return;
-  var g=e.Graphics;Look.Smooth(g);g.Clear(Look.Ink);
+  var g=e.Graphics;Composite(g);
   using var path=Look.Round(new(2,2,Width-4,Height-4),15);
-  g.SetClip(path);
+  var state=g.Save();g.SetClip(path,System.Drawing.Drawing2D.CombineMode.Intersect);
   using var art=Crop(avatar??Look.Image(compact?"mark":"waves"),compact?Width:Height,Height);
   g.DrawImageUnscaled(art,0,0);
   if(!compact){
@@ -161,7 +168,7 @@ class Identity:Button {
    Look.Text(g,data.Name,252,143,45,true,null,300);Look.Text(g,data.User,254,208,27,false,Color.White,290);
    Look.Text(g,active?"● Actif":"Ouvrir →",255,277,28,true,Look.Mint);
   }
-  g.ResetTransform();g.ResetClip();using var pen=new Pen(Focused||ClientRectangle.Contains(PointToClient(Cursor.Position))||active?Look.Mint:Look.Edge,3);g.DrawPath(pen,path);
+  if(Down){using var overlay=new SolidBrush(Color.FromArgb(42,Look.Mint));g.FillRectangle(overlay,0,0,570,355);}g.Restore(state);using var pen=new Pen(Focused||ClientRectangle.Contains(PointToClient(Cursor.Position))||active?Look.Mint:Look.Edge,3);g.DrawPath(pen,path);
  }
  protected override void Dispose(bool d){if(d)avatar?.Dispose();base.Dispose(d);}
 }

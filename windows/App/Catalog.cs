@@ -21,6 +21,7 @@ class Profile {
  public Dictionary<string,byte[]> Icons {get;set;}=[];
  public List<Entry> Favorites {get;set;}=[];
  public List<Entry> History {get;set;}=[];
+ public Dictionary<string,long> Durations {get;set;}=[];
  public Dictionary<string,long> Resume {get;set;}=[];
 }
 class Store {
@@ -71,6 +72,18 @@ class Catalog(Profile p){
    meta="";
   }
   return list;
+ }
+ public async Task<List<Entry>> Dashboard(){
+  if(p.User==""){
+   var source=p.Source;
+   var text=Web(source)?await Text(source):await File.ReadAllTextAsync(source);
+   return await Task.Run(()=>Playlist(text,new Uri(source)));
+  }
+  async Task<List<Entry>> Kind(string name){
+   try{return await Load(name);}catch{return [];}
+  }
+  var groups=await Task.WhenAll(Kind("Direct"),Kind("Films"),Kind("Séries"));
+  return groups.SelectMany(x=>x).ToList();
  }
  public async Task<List<Entry>> Load(string kind){
   if(p.User==""&&File.Exists(p.Source))return Playlist(await File.ReadAllTextAsync(p.Source),new Uri(p.Source)).Where(x=>x.Kind==kind||(kind=="Séries"&&x.Kind=="Épisode")).ToList();

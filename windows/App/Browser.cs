@@ -17,30 +17,75 @@ partial class Home {
   var profile=P;
   var tabs=new List<WebView2>();
   var history=new List<WebView2>();
-  var bar=new Panel{BackColor=Look.Panel,Height=96,Padding=new Padding(8)};
-  var row=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=50,WrapContents=false,AutoScroll=true};
-  var address=new TextBox{ReadOnly=true,Dock=DockStyle.Top,BackColor=Look.Ink,ForeColor=Look.Mint,BorderStyle=BorderStyle.None};
-  var selector=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=164};
-  var timer=new System.Windows.Forms.Timer{Interval=120};
-  bar.Controls.AddRange([row,address]);address.AccessibleName="Adresse HTTPS actuelle";body.Controls.Add(bar);
-  void Place(){bar.Width=Math.Min(970,body.Width-16);bar.Left=(body.Width-bar.Width)/2;bar.Top=body.Height-bar.Height-8;}
+  // Keep the WebView2 backdrop layered, leaving the interactive children on a regular HWND.
+  var glass=new GlassPanel();
+  body.Controls.Add(glass);
+  var bar=new Panel{BackColor=Look.Panel,Padding=new Padding(14,8,14,9)};
+  var row=new TableLayoutPanel{Dock=DockStyle.Bottom,Height=46,ColumnCount=7,RowCount=1,BackColor=Color.Transparent};
+  foreach(float weight in new float[]{16,16,16,15,19,6,12})row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,weight));
+  var address=new TextBox{ReadOnly=true,Dock=DockStyle.Fill,Font=new Font("Segoe UI",10),Margin=new Padding(8,4,8,0)};
+  Skin.Field(address);
+  var identity=new Label{Dock=DockStyle.Left,Width=200,ForeColor=Look.Mint,AutoEllipsis=true,BackColor=Color.Transparent,TextAlign=ContentAlignment.MiddleLeft};
+  var line=new Panel{Dock=DockStyle.Fill,Padding=new Padding(10,4,10,0),BackColor=Color.Transparent};
+  line.Controls.AddRange([address,identity]);
+  var selector=new Choice{Dock=DockStyle.Fill,AccessibleName="Onglets"};
+  var timer=new System.Windows.Forms.Timer{Interval=16};
+  bar.Controls.AddRange([line,row]);address.AccessibleName="Adresse HTTPS actuelle";body.Controls.Add(bar);
+  void ClipControls(){
+   if(bar.IsDisposed||bar.Width<10)return;
+   using var mask=new System.Drawing.Drawing2D.GraphicsPath();
+   foreach(Control c in row.Controls){
+    if(c.Width<6||c.Height<6)continue;
+    using var path=Look.Round(new(row.Left+c.Left+1,row.Top+c.Top+1,c.Width-2,c.Height-2),Math.Min(18,c.Height*.43f));
+    mask.AddPath(path,false);
+   }
+   if(line.Width>0&&line.Height>0){
+    using var path=Look.Round(line.Bounds,13);mask.AddPath(path,false);
+   }
+   var old=bar.Region;bar.Region=new Region(mask);old?.Dispose();
+  }
+  row.Layout+=(_,_)=>ClipControls();
+  float progress=0;bool visible=true;
+  void Place(){
+   var scale=Math.Clamp(body.Width/1110f,.76f,Math.Max(1f,DeviceDpi/96f));
+   bar.Width=Math.Min((int)(1110*scale),body.Width-16);
+   bar.Height=(int)(98*Math.Max(1,scale));bar.Left=(body.Width-bar.Width)/2;
+   row.Height=(int)(46*Math.Max(1,scale));
+   bar.Top=body.Height-(int)((bar.Height+15)*progress);
+   glass.Bounds=bar.Bounds;ClipControls();
+  }
   void LayoutBar(object? sender,EventArgs args)=>Place();
   Place();body.Resize+=LayoutBar;
   long until=0;
-  reveal=()=>{if(bar.IsDisposed)return;until=Environment.TickCount64+4000;bar.Show();bar.BringToFront();};
-  focusBar=()=>address.Focus();
+  reveal=()=>{if(bar.IsDisposed)return;until=Environment.TickCount64+4000;visible=true;glass.Show();bar.Show();glass.BringToFront();bar.BringToFront();};
+  focusBar=()=>{address.Focus();address.Select(0,0);};
   bar.Disposed+=(_,_)=>{timer.Dispose();body.Resize-=LayoutBar;reveal=closeTab=focusBar=null;};
   timer.Tick+=(_,_)=>{
    var p=body.PointToClient(Cursor.Position);
    if(body.ClientRectangle.Contains(p)&&(p.Y>body.Height-18||bar.Visible&&bar.Bounds.Contains(p)))reveal?.Invoke();
-   else if(Environment.TickCount64>until&&!bar.ContainsFocus&&!selector.DroppedDown)bar.Hide();
+   else if(Environment.TickCount64>until&&!bar.ContainsFocus&&!selector.DroppedDown)visible=false;
+   float target=visible?1:0;
+   if(progress!=target){
+    progress=store.Reduced||Math.Abs(target-progress)<.015f?target:progress+(target-progress)*.24f;
+    Place();if(progress==0){bar.Hide();glass.Hide();}
+   }
+   timer.Interval=progress==target?85:16;
   };
   timer.Start();
   void RefreshBar(){
+   if(bar.IsDisposed)return;
    selector.Items.Clear();
-   foreach(var w in tabs)selector.Items.Add($"{tabs.IndexOf(w)+1}/{tabs.Count}   {w.Source?.Host}");
+   foreach(var w in tabs){
+    string title=w.CoreWebView2?.DocumentTitle??"";
+    if(string.IsNullOrWhiteSpace(title))title=w.Source?.Host??"Chargement…";
+    selector.Items.Add($"{tabs.IndexOf(w)+1}/{tabs.Count}   {title[..Math.Min(45,title.Length)]}");
+   }
    selector.SelectedIndex=Web==null?-1:tabs.IndexOf(Web);
+   selector.Text=$"Onglets    {selector.SelectedIndex+1} / {tabs.Count}   ▾";
+   selector.AccessibleDescription=selector.SelectedItem;
    address.Text=Web?.Source?.AbsoluteUri??profile.Site;
+   var saved=profile.Sites.FirstOrDefault(x=>x.Url==address.Text);
+   identity.Text="●  "+(saved?.Name??Web?.Source?.Host??"WaxyStreamFree");
   }
   void SelectTab(WebView2 w){
    foreach(var tab in tabs)tab.Visible=tab==w;
@@ -51,8 +96,12 @@ partial class Home {
    if(Web is not {} w||tabs.Count<2)return;
    tabs.Remove(w);history.Remove(w);w.Dispose();SelectTab(history.Last());
   };
-  void Add(string name,Action action,int width)=>row.Controls.Add(Btn(name,action,width,38));
-  Add("Accueil WaxyTV",Start,155);
+  void Add(string name,Action action,int width){
+   var b=(Pill)Btn(name,()=>{action();if(!bar.IsDisposed&&Web!=null)Web.Focus();},width,38);b.Dock=DockStyle.Fill;
+   b.Glyph=name switch{"Accueil"=>"\uE80F","Précédent"=>"\uE72B","Actualiser"=>"\uE72C","Mes sites"=>"\uE734",_=>""};
+   b.AccessibleName=name=="×"?"Fermer cet onglet":name;row.Controls.Add(b);
+  }
+  Add("Accueil",Start,155);
   Add("Précédent",()=>{if(Web?.CanGoBack==true)Web.GoBack();},116);
   Add("Actualiser",()=>Web?.Reload(),114);
   Add("Mes sites",Manage,110);
@@ -81,6 +130,7 @@ partial class Home {
     };
     core.DownloadStarting+=(_,e)=>e.Cancel=true;
     core.LaunchingExternalUriScheme+=(_,e)=>e.Cancel=true;
+    core.DocumentTitleChanged+=(_,_)=>RefreshBar();
     core.SourceChanged+=(_,_)=>{if(!bar.IsDisposed)RefreshBar();};
     core.FaviconChanged+=async(_,_)=>{
      try{
@@ -103,6 +153,6 @@ partial class Home {
    }
   }
   Add("+ Onglet",()=>{if(Web?.Source is Uri u)_=Open(u.AbsoluteUri);},104);
-  await Open(profile.Site);
+  Place();await Open(profile.Site);
  }
 }

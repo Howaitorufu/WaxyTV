@@ -1,6 +1,10 @@
 # WaxyTV Windows x64
 
-## Version locale 0.5.20
+## Version locale 0.5.21
+
+Les cartes Mon IPTV et WaxyStreamFree sont cliquables sur toute leur surface. Dans Mon IPTV, Accueil réunit les rubriques disponibles pour le profil. La barre de progression utilise les durées mesurées pendant les lectures. Le lecteur et le navigateur emploient des sélecteurs sombres. F6 permet de consulter et copier l’adresse du site.
+
+Pour reconstruire avec les dépendances locales après une restauration NuGet, passer -Cache à Build.ps1 avec un répertoire contenant WebView2.exe signé par Microsoft et LGPL.txt. Choisir un répertoire de travail neuf. Le test se lance avec tools/Test.py depuis la racine du dépôt en indiquant le chemin windows/tools/Test.py.
 
 F11 change de mode et Alt+F4 ferme la fenêtre. En mode fenêtre, faites glisser une zone libre ou le bord. La géométrie est conservée au retour en plein écran et à la fermeture.
 

@@ -33,7 +33,7 @@ static class Updater {
   throw new HttpRequestException("Adresse introuvable");
  }
  internal static bool Valid(Release r){
-  if(r.platform!="windows-x64"||!Version.TryParse(r.versionName,out var v)||v.ToString(3)!=r.versionName||v<=new Version(0,5,20)||r.size<1000000||r.size>1500000000||!string.IsNullOrEmpty(r.apkUrl))return false;
+  if(r.platform!="windows-x64"||!Version.TryParse(r.versionName,out var v)||v.ToString(3)!=r.versionName||v<=new Version(0,5,21)||r.size<1000000||r.size>1500000000||!string.IsNullOrEmpty(r.apkUrl))return false;
   string tag="v"+r.versionName;
   return new[]{tag,tag+"-windows"}.Any(t=>r.installerUrl==Root+t+"/WaxyTV."+tag+".exe");
  }
@@ -54,15 +54,15 @@ static class Updater {
   try{
    var r=await Http.GetFromJsonAsync<Release>("https://howaitorufu.github.io/WaxyTV/latest-windows.json")??throw new InvalidDataException();
    if(!Valid(r)){
-    if(!Version.TryParse(r.versionName,out var remote)||remote>new Version(0,5,20))throw new InvalidDataException();
+    if(!Version.TryParse(r.versionName,out var remote)||remote>new Version(0,5,21))throw new InvalidDataException();
     Result="current";if(manual&&!Program.Test)MessageBox.Show(owner,"Aucune version plus récente disponible.");return;
    }
    if(Program.Test){Result="available";return;}
-   using var dialog=new Form{Text="WaxyTV "+r.versionName,Width=540,Height=350,StartPosition=FormStartPosition.CenterParent};
-   var install=new Button{Text="Installer",Dock=DockStyle.Bottom,Height=38,DialogResult=DialogResult.OK};
-   dialog.Controls.Add(new TextBox{ReadOnly=true,Multiline=true,Dock=DockStyle.Fill,Text=string.Join(Environment.NewLine,r.releaseNotes)});
+   using var dialog=new Form{BackColor=Look.Panel,ForeColor=Color.White,Text="WaxyTV "+r.versionName,Width=540,Height=350,StartPosition=FormStartPosition.CenterParent};
+   var install=new Pill{Text="Installer",Dock=DockStyle.Bottom,Height=38,DialogResult=DialogResult.OK};
+   dialog.Controls.Add(new TextBox{BackColor=Look.Panel,ForeColor=Color.White,BorderStyle=BorderStyle.None,ReadOnly=true,Multiline=true,Dock=DockStyle.Fill,Text=string.Join(Environment.NewLine,r.releaseNotes)});
    dialog.Controls.Add(install);
-   dialog.Controls.Add(new Button{Text="Plus tard",Dock=DockStyle.Bottom,Height=38,DialogResult=DialogResult.Cancel});
+   dialog.Controls.Add(new Pill{Text="Plus tard",Dock=DockStyle.Bottom,Height=38,DialogResult=DialogResult.Cancel});
    if(dialog.ShowDialog(owner)!=DialogResult.OK)return;
    string path=Path.Combine(Directory.CreateTempSubdirectory("WaxyTV").FullName,"WaxyTV.v"+r.versionName+".exe");
    using var redirect=await Http.GetAsync(r.installerUrl,HttpCompletionOption.ResponseHeadersRead);
@@ -85,6 +85,6 @@ static class Updater {
     Process.Start(new ProcessStartInfo(path){UseShellExecute=true});owner.Close();
    }
   }catch(Exception ex){if(Program.Test){Result="error";Smoke.Log(ex.ToString());}if(manual&&!Program.Test&&!owner.IsDisposed)MessageBox.Show(owner,"Mise à jour indisponible ou invalide.");}
-  finally{busy=false;if(!owner.IsDisposed)owner.Text="WaxyTV 0.5.20";}
+  finally{busy=false;if(!owner.IsDisposed)owner.Text="WaxyTV 0.5.21";}
  }
 }

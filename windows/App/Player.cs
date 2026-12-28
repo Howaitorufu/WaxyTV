@@ -47,7 +47,7 @@ class Player:UserControl {
   mp=new(vlc){EnableMouseInput=false,EnableKeyInput=false};
   Controls.AddRange([bar,top,timeline,view]);
   Button Make(string name,Action action){
-   var b=new Button{Text=name,AutoSize=true,Height=38,FlatStyle=FlatStyle.Flat,BackColor=Look.Panel,ForeColor=Color.White};
+   var b=new Pill{Text=name,AutoSize=true,Height=38,FlatStyle=FlatStyle.Flat,BackColor=Look.Panel,ForeColor=Color.White};
    b.FlatAppearance.BorderColor=Look.Edge;b.FlatAppearance.MouseOverBackColor=Color.Teal;
    b.Click+=(_,_)=>action();return b;
   }
@@ -67,10 +67,10 @@ class Player:UserControl {
   timeline.Controls.AddRange([seek,clock]);
   Resize+=(_,_)=>{top.Width=Width;bar.SetBounds(0,Height-bar.Height,Width,bar.Height);timeline.SetBounds(0,bar.Top-timeline.Height,Width,timeline.Height);};
   Add("Audio",()=>Tracks(true));Add("Sous-titres",()=>Tracks(false));
-  var formats=new ComboBox{AccessibleName="Format vidéo",DropDownStyle=ComboBoxStyle.DropDownList};
+  var formats=new Choice{AccessibleName="Format vidéo",};
   formats.Items.AddRange(["Ajuster","Remplir","Zoom","16:9","4:3"]);
   formats.SelectedItem=p.Mode;
-  formats.SelectedIndexChanged+=(_,_)=>{p.Mode=formats.Text;Format();};
+  formats.SelectedIndexChanged+=(_,_)=>{p.Mode=formats.SelectedItem;Format();};
   bar.Controls.Add(formats);
   bar.Resize+=(_,_)=>bar.Padding=new Padding(Math.Max(0,(bar.Width-790)/2),0,0,0);
   volume.AccessibleName="Volume";volume.Scroll+=(_,_)=>mp.Volume=volume.Value;bar.Controls.Add(volume);Add("F11",toggle);
@@ -86,7 +86,7 @@ class Player:UserControl {
    if(mp.State==VLCState.Ended){if(Program.Test)Smoke.Log("Fin "+Stats);p.Resume.Remove(e.Link);back();return;}
    if(mp.IsPlaying){
     if(resume>0&&mp.IsSeekable){if(resume<mp.Length-1000)mp.Time=resume;resume=0;}
-    if(mp.Time>0&&e.Kind!="Direct")p.Resume[e.Link]=mp.Time;
+    if(mp.Time>0&&e.Kind!="Direct"){p.Resume[e.Link]=mp.Time;if(mp.Length>0)p.Durations[e.Link]=mp.Length;}
     if(!dragging&&mp.Position>=0)seek.Value=Math.Clamp((int)(mp.Position*1000),0,1000);
     clock.Text=TimeSpan.FromMilliseconds(mp.Time).ToString(@"hh\:mm\:ss")+(mp.Length>0?" / "+TimeSpan.FromMilliseconds(mp.Length).ToString(@"hh\:mm\:ss"):"");
     uint w=0,h=0;
@@ -108,7 +108,7 @@ class Player:UserControl {
  }
  public bool HandleKey(Keys key){
   Wake();
-  if(bar.Controls.OfType<ComboBox>().Any(c=>c.DroppedDown))return false;
+  if(bar.Controls.OfType<Choice>().Any(c=>c.DroppedDown))return false;
   switch(key){
    case Keys.Escape:back();break;
    case Keys.M:mp.Mute=!mp.Mute;break;
@@ -120,10 +120,10 @@ class Player:UserControl {
   return true;
  }
  void Tracks(bool audio){
-  var menu=new ContextMenuStrip();
+  var menu=new NightMenu();
   foreach(var t in audio?mp.AudioTrackDescription:mp.SpuDescription)
    menu.Items.Add(new ToolStripMenuItem(t.Name,null,(_,_)=>{if(IsDisposed)return;if(audio)mp.SetAudioTrack(t.Id);else mp.SetSpu(t.Id);}){Checked=t.Id==(audio?mp.AudioTrack:mp.Spu)});
   if(menu.Items.Count==0)menu.Items.Add("Aucune piste").Enabled=false;
-  menu.Closed+=(_,_)=>menu.Dispose();menu.Show(Cursor.Position);
+  menu.Show(Cursor.Position);
  }
 }

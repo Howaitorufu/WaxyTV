@@ -24,7 +24,7 @@ static class Program {
     return 0;
    }
    if(args.SequenceEqual(new[]{"--verify-sites"})){
-    Store.Dir=Path.Combine(Path.GetTempPath(),"WaxyTV-Test520","Isolated");
+    Store.Dir=Path.Combine(Path.GetTempPath(),"WaxyTV-Test521","Isolated");
     var profile=Store.Load().Profiles[0];
     return profile.Sites.Count==2&&profile.Sites[1].Url==profile.Site?0:1;
    }
@@ -50,7 +50,7 @@ partial class Home:Form {
  internal void Configure(string source){P.Source=source;store.Save();}
  internal WebView2? Web=>body.Controls.OfType<WebView2>().FirstOrDefault(x=>x.Visible);
  public Home(Store data){
-  store=data;Text="WaxyTV 0.5.20";Size=new Size(1190,780);MinimumSize=new Size(860,560);
+  store=data;Text="WaxyTV 0.5.21";Size=new Size(1190,780);MinimumSize=new Size(860,560);
   InitializeWindow();StartPosition=FormStartPosition.Manual;FormBorderStyle=FormBorderStyle.None;
   foreach(var profile in store.Profiles){
    if(profile.BrowserId=="")profile.BrowserId=store.Profiles.IndexOf(profile).ToString();
@@ -59,13 +59,13 @@ partial class Home:Form {
   }
   Bounds=Screen.FromPoint(Cursor.Position).Bounds;
   Font=new Font("Segoe UI",11);BackColor=Look.Ink;ForeColor=Color.White;
-  Controls.Add(body);Controls.Add(nav);KeyPreview=true;
+  Controls.Add(body);Controls.Add(nav);nav.SizeChanged+=(_,_)=>Skin.Clip(nav,22);Skin.Clip(nav,22);KeyPreview=true;
   KeyDown+=(_,e)=>{if(!closing&&e.KeyCode==Keys.Escape){if(player!=null)EndPlayback();else Start();e.SuppressKeyPress=true;}};
   Shown+=async(_,_)=>{Bounds=Screen.FromControl(this).Bounds;if(!Unlock()){Close();return;}Start();if(!Program.Test&&!store.Reduced)Animate(2700,false);if(!Program.Test)await Updater.Check(this,false);};
   FormClosing+=(_,_)=>store.Save();
  }
  static Button Btn(string text,Action click,int width=174,int height=42){
-  var b=new Button{Text=text,FlatStyle=FlatStyle.Flat,Width=width,Height=height,BackColor=Card,ForeColor=Color.White,Cursor=Cursors.Hand};
+  var b=new Pill{Text=text,FlatStyle=FlatStyle.Flat,Width=width,Height=height,BackColor=Card,ForeColor=Color.White,Cursor=Cursors.Hand};
   b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Purple;
   b.Click+=(_,_)=>click();return b;
  }
@@ -83,10 +83,15 @@ partial class Home:Form {
   nav.Visible=true;
   while(nav.Controls.Count>0)nav.Controls[0].Dispose();
   void Side(string text,Action a){
-   var item=Btn(text,a,188,Math.Clamp(Height/15,34,58));item.TextAlign=ContentAlignment.MiddleLeft;item.Padding=new Padding(14,0,0,0);item.AutoEllipsis=true;
+   var item=(Pill)Btn(text,a,186,Math.Clamp(Height/16,32,55));
+   item.Glyph=text switch{
+    "Accueil"=>"\uE80F","Direct"=>"\uE7F4","Films"=>"\uE8B2","Séries"=>"\uE8FD","Guide TV"=>"\uE787","Replay"=>"\uE7A7","Favoris"=>"\uE734","Historique"=>"\uE81C","Profils"=>"\uE77B","Réglages"=>"\uE713",_=>"\uE72B"};
+   item.TextAlign=ContentAlignment.MiddleLeft;item.Padding=new Padding(14,0,0,0);item.AutoEllipsis=true;
    nav.Controls.Add(item);
   }
-  nav.Controls.Add(Title("WaxyTV"));
+  var logo=new Panel{Width=185,Height=65};
+  logo.Paint+=(_,e)=>{Look.Smooth(e.Graphics);e.Graphics.DrawImage(Look.Image("mark"),7,7,43,43);Look.Text(e.Graphics,"WaxyTV",56,28,26,true);};
+  nav.Controls.Add(logo);Side("Accueil",()=>_=Dashboard());
   foreach(var k in new[]{"Direct","Films","Séries","Guide TV","Replay","Favoris","Historique"})Side(k,()=>_ = Browse(k));
   Side("Profils",Profiles);Side("Réglages",Settings);Side("Accueil WaxyTV",Start);
  }
@@ -94,7 +99,8 @@ partial class Home:Form {
   if(store.Pin=="")return true;
   using var f=new Form{Text="Code parental",Size=new Size(340,140),StartPosition=FormStartPosition.CenterParent};
   var pin=new TextBox{Dock=DockStyle.Top,UseSystemPasswordChar=true};
-  var ok=new Button{Text="Déverrouiller",DialogResult=DialogResult.OK,Dock=DockStyle.Bottom};
+  Skin.Field(pin);f.BackColor=Look.Panel;f.ForeColor=Color.White;f.Padding=new Padding(12);
+  var ok=new Pill{Text="Déverrouiller",DialogResult=DialogResult.OK,Dock=DockStyle.Bottom};
   f.Controls.Add(pin);f.Controls.Add(ok);f.AcceptButton=ok;
   return f.ShowDialog(this)==DialogResult.OK&&store.Allows(pin.Text);
  }
@@ -119,6 +125,14 @@ partial class Home:Form {
    if(id!=generation)return;
    status.Text=series?.Title??(kind+"    ·    "+P.Name);
    var query=new TextBox{AccessibleName="Recherche",Font=new Font("Segoe UI",14),BackColor=Card,ForeColor=Color.White,BorderStyle=BorderStyle.FixedSingle,PlaceholderText="Rechercher dans "+kind,Dock=DockStyle.Top};
+   Skin.Field(query);query.BackColor=Look.Panel;
+   var searchBar=new Panel{Dock=DockStyle.Top,Height=50,Padding=new Padding(44,11,16,0)};
+   searchBar.Paint+=(_,e)=>{
+    Look.Smooth(e.Graphics);Look.Box(e.Graphics,2,1,searchBar.Width-5,46,19,Look.Panel,query.Focused?Look.Mint:Look.Edge,1);
+    Look.Text(e.Graphics,"\uE721",15,23,17,false,Look.Mint,22,true,"Segoe MDL2 Assets");
+   };
+   query.GotFocus+=(_,_)=>searchBar.Invalidate();query.LostFocus+=(_,_)=>searchBar.Invalidate();
+   searchBar.Controls.Add(query);
    var list=new ListBox{Dock=DockStyle.Fill,DisplayMember="Title",BackColor=Look.Ink,ForeColor=Color.White,BorderStyle=BorderStyle.None,Font=new Font(Font.FontFamily,13)};
    var feature=new Feature{Dock=DockStyle.Top,Height=Math.Clamp(body.Height/3,136,380)};
    feature.Click+=(_,_)=>Open();
@@ -146,7 +160,7 @@ partial class Home:Form {
     resume.Controls.Add(new Label{Text=progress.Count>0?"Continuer à regarder":kind,Width=165,Height=110,TextAlign=ContentAlignment.MiddleLeft,ForeColor=Look.Mint});
     foreach(var item in cards){
      var tile=new Feature(true){Width=240,Height=118};
-     tile.ShowEntry(item);tile.Click+=(_,_)=>Play(item);resume.Controls.Add(tile);
+     tile.ShowEntry(item,P);tile.Click+=(_,_)=>Play(item);resume.Controls.Add(tile);
     }
     body.Controls.Add(resume);resume.BringToFront();
    }
@@ -168,7 +182,7 @@ partial class Home:Form {
     if(P.Favorites.RemoveAll(item=>item.Link==x.Link&&item.Kind==x.Kind)==0)P.Favorites.Add(x);
     store.Save();if(kind=="Favoris")_=Browse(kind);else status.Text=P.Favorites.Contains(x)?"Favori ajouté":"Favori retiré";
    }));
-   body.Controls.Add(list);body.Controls.Add(actions);body.Controls.Add(query);query.SendToBack();status.SendToBack();
+   body.Controls.Add(list);body.Controls.Add(actions);body.Controls.Add(searchBar);searchBar.SendToBack();status.SendToBack();
    list.BringToFront();Filter();query.Focus();
   }catch{if(id==generation){
     status.Text="Source indisponible";
