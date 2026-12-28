@@ -1,3 +1,3 @@
-- Nouvel accueil illustré avec accès direct à Mon IPTV et WaxyStreamFree.
-- La sélection lumineuse suit les déplacements de la télécommande sur les cartes et les boutons.
-- Présentation adaptée aux écrans en paysage et en portrait.
+- Le lecteur plein écran dispose d’un fond noir derrière la vidéo et pendant les transitions.
+- Ajuster conserve le cadre entier pour les vidéos à pixels carrés. Remplir reste le choix initial.
+- Le diagnostic facultatif permet de comparer la surface et le décodeur avec et sans menu sur Fire TV.

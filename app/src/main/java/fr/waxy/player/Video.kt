@@ -27,11 +27,17 @@ import kotlinx.coroutines.*
 
 @Composable fun Video(vm:Model,card:Card){
  val dismissMenu=remember{mutableStateOf<(() -> Unit)?>(null)}
- Dialog(onDismissRequest={dismissMenu.value?.invoke() ?: run{vm.playing=null}},properties=DialogProperties(usePlatformDefaultWidth=false,dismissOnBackPress=true)){
+ // Keep the activity black during dialog creation and surface transitions.
+ Box(Modifier.fillMaxSize().background(Color.Black))
+ Dialog(onDismissRequest={dismissMenu.value?.invoke() ?: run{vm.playing=null}},properties=DialogProperties(decorFitsSystemWindows=false,usePlatformDefaultWidth=false,dismissOnBackPress=true)){
   val view=LocalView.current
   val owner=LocalLifecycleOwner.current
   DisposableEffect(owner){
    (view.parent as? DialogWindowProvider)?.window?.let { window->
+    // Keep SurfaceView's transparent hole intact. Never force PixelFormat.OPAQUE.
+    window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK))
+    window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+    window.setDimAmount(0f)
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     WindowCompat.setDecorFitsSystemWindows(window,false)
     WindowCompat.getInsetsController(window,window.decorView).apply {
@@ -109,6 +115,11 @@ private fun View.usable()=usableSurface(isAttachedToWindow,isShown,width,height,
   var running by remember{mutableStateOf(false)}
 
   var sheet by remember{mutableStateOf<Sheet?>(null)}
+  LaunchedEffect(sheet,controls,ready,mode){
+   if(android.util.Log.isLoggable("WaxyVideo",android.util.Log.DEBUG)){
+    android.util.Log.d("WaxyVideo","menu=$sheet controls=$controls mode=$mode engine=$motor ready=$ready view=${surface.javaClass.simpleName}@${System.identityHashCode(surface)} size=${surface.width}x${surface.height} decoder=${engine.decoder} ${engine.diagnostics}")
+   }
+  }
   var audio by remember{mutableStateOf("")}
   SideEffect{menuBack(if(sheet==null)null else {{sheet=sheet?.parentSheet()}})}
   DisposableEffect(Unit){onDispose{menuBack(null)}}
@@ -230,14 +241,9 @@ private fun View.usable()=usableSurface(isAttachedToWindow,isShown,width,height,
     else->false
    }
   }.focusProperties{canFocus=!controls}.clickable{controls=!controls},contentAlignment=Alignment.Center){
-   val ratio=when(mode){
-    "16:9"->16f/9
-    "4:3"->4f/3
-    else->info.substringBefore(" ").toFloatOrNull()?.let {w->info.substringAfter("× ").substringBefore(" ").toFloatOrNull()?.let{h->if(w>0&&h>0)w/h else null}} ?: (16f/9)
-   }
    BoxWithConstraints(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){
-    val width=minOf(maxWidth,maxHeight*ratio)*(if(mode=="Zoom")1.3f else 1f)
-    AndroidView({surface},if(mode=="Fill")Modifier.fillMaxSize() else Modifier.requiredSize(width,width/ratio))
+    val frame=videoFrame(maxWidth.value,maxHeight.value,mode,info)
+    AndroidView({surface},if(mode=="Fill")Modifier.fillMaxSize() else Modifier.requiredSize(frame.first.dp,frame.second.dp))
    }
    if(!ready&&!failed)WaxySpinner()
    if(caption.isNotBlank())Text(caption,Modifier.align(Alignment.BottomCenter).padding(bottom=if(controls)160.dp else 40.dp).background(Color(0xAA000000)).padding(6.dp),color=Color.White,style=MaterialTheme.typography.titleLarge)

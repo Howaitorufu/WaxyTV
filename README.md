@@ -1,4 +1,10 @@
-# WaxyTV v0.5.17 · Source de référence
+# WaxyTV v0.5.18 · Source de référence
+
+- Le lecteur plein écran dispose d’un fond noir derrière la vidéo et pendant les transitions.
+- Ajuster conserve le cadre entier pour les vidéos à pixels carrés. Remplir reste le choix initial.
+- Le diagnostic facultatif permet de comparer la surface et le décodeur avec et sans menu sur Fire TV.
+
+Pour les essais SDR sur Fire TV, comparer Automatique et TextureView dans les options du lecteur. Revenir à Automatique pour le HDR.
 
 [Consignes de développement et de publication](AGENTS.md) · [Versions téléchargeables](https://github.com/Howaitorufu/WaxyTV/releases)
 
