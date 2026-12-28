@@ -33,7 +33,7 @@ static class Updater {
   throw new HttpRequestException("Adresse introuvable");
  }
  internal static bool Valid(Release r){
-  if(r.platform!="windows-x64"||!Version.TryParse(r.versionName,out var v)||v.ToString(3)!=r.versionName||v<=new Version(0,5,19)||r.size<1000000||r.size>1500000000||!string.IsNullOrEmpty(r.apkUrl))return false;
+  if(r.platform!="windows-x64"||!Version.TryParse(r.versionName,out var v)||v.ToString(3)!=r.versionName||v<=new Version(0,5,20)||r.size<1000000||r.size>1500000000||!string.IsNullOrEmpty(r.apkUrl))return false;
   string tag="v"+r.versionName;
   return new[]{tag,tag+"-windows"}.Any(t=>r.installerUrl==Root+t+"/WaxyTV."+tag+".exe");
  }
@@ -54,7 +54,7 @@ static class Updater {
   try{
    var r=await Http.GetFromJsonAsync<Release>("https://howaitorufu.github.io/WaxyTV/latest-windows.json")??throw new InvalidDataException();
    if(!Valid(r)){
-    if(!Version.TryParse(r.versionName,out var remote)||remote>new Version(0,5,19))throw new InvalidDataException();
+    if(!Version.TryParse(r.versionName,out var remote)||remote>new Version(0,5,20))throw new InvalidDataException();
     Result="current";if(manual&&!Program.Test)MessageBox.Show(owner,"Aucune version plus récente disponible.");return;
    }
    if(Program.Test){Result="available";return;}
@@ -85,6 +85,6 @@ static class Updater {
     Process.Start(new ProcessStartInfo(path){UseShellExecute=true});owner.Close();
    }
   }catch(Exception ex){if(Program.Test){Result="error";Smoke.Log(ex.ToString());}if(manual&&!Program.Test&&!owner.IsDisposed)MessageBox.Show(owner,"Mise à jour indisponible ou invalide.");}
-  finally{busy=false;if(!owner.IsDisposed)owner.Text="WaxyTV 0.5.19";}
+  finally{busy=false;if(!owner.IsDisposed)owner.Text="WaxyTV 0.5.20";}
  }
 }

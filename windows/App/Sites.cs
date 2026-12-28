@@ -42,15 +42,19 @@ class Sites:Scene {
   int i=0;
   foreach(var site in profile.Sites.Skip(page*3).Take(3)){
    int y=412+189*i++;
-   if(site.Url!=profile.Site)Add("Utiliser",()=>{profile.Site=site.Url;save();use(site.Url);},852,y,216);
-   int offset=site.Url==profile.Site?232:0;
-   Add("Modifier",()=>Edit(site),1084-offset,y,198);
+   var card=ActionTile(site.Name,()=>{profile.Site=site.Url;save();use(site.Url);},810,y-112,760,175);
+   card.Tag=site;card.CheckedSite=site.Url==profile.Site;rows.Add(card);
+   if(profile.Icons.TryGetValue(site.Url,out var bytes)){
+    using var stream=new MemoryStream(bytes);using var icon=new Bitmap(stream);
+    card.Image=new Bitmap(icon);card.Disposed+=(_,_)=>card.Image.Dispose();
+   }
+   Add("Modifier",()=>Edit(site),1580,y-95,238);
    Add("Supprimer",()=>{
     if(!Program.Test&&MessageBox.Show("Supprimer ce site ?","WaxyStreamFree",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
-    profile.Sites.Remove(site);
+    profile.Sites.Remove(site);profile.Icons.Remove(site.Url);
     if(profile.Site==site.Url)profile.Site=profile.Sites.FirstOrDefault()?.Url??"";
     save();Edit(null);
-   },1298-offset,y,211);
+   },1580,y-20,238);
   }
   if(page>0)Add("Précédent",()=>{page--;RefreshRows();},840,921,206);
   if((page+1)*3<profile.Sites.Count)Add("Suivant",()=>{page++;RefreshRows();},1574,921,200);
@@ -78,7 +82,7 @@ class Sites:Scene {
  }
  protected override void Draw(Graphics g){
   Look.Text(g,"WaxyStreamFree",371,100,54,true);
-  Look.Text(g,"Gérer mes sites",100,224,45,true);
+  Look.Text(g,"Mes sites",100,224,45,true);
   Look.Box(g,98,300,655,692,30,Look.Panel,Look.Edge);
   Look.Text(g,editing==null?"Ajouter un site":"Modifier le site",142,355,36,true);
   void Field(string title,int y,TextBox box){
@@ -96,18 +100,6 @@ class Sites:Scene {
    Look.Art(g,"cinema",1050,348,524,158,Look.Panel,.72f);
    Look.Text(g,"Aucun site enregistré",810,584,37,true,null,1009,true);
    Look.Text(g,"Ajoutez une adresse pour ouvrir le navigateur.",810,650,28,false,Look.Muted,1009,true);
-  }
-  if(profile.Site!="")rows.Add(ActionTile("Navigateur  →",()=>use(profile.Site),1490,68,328,76));
-  int i=0;
-  foreach(var site in profile.Sites.Skip(page*3).Take(3)){
-   int y=300+189*i++;bool active=site.Url==profile.Site;
-   Look.Box(g,810,y,1009,181,24,Look.Panel,active?Look.Mint:Look.Edge);
-   Look.Text(g,site.Name,852,y+39,32,true,null,703);
-   Look.Text(g,site.Url,852,y+88,25,false,Look.Muted,908);
-   if(active){
-    Look.Box(g,1580,y+20,198,49,24,Color.FromArgb(8,67,72));
-    Look.Text(g,"●   Site actif",1580,y+43,23,true,Look.Mint,198,true);
-   }
   }
  }
 }

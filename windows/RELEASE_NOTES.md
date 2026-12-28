@@ -1,5 +1,5 @@
-- Accueil illustré en plein écran sans bordure avec les ressources Android et un bouton Quitter.
-- F11 bascule entre le plein écran et la fenêtre sans bordure.
-- Le menu IPTV apparaît uniquement dans Mon IPTV.
-- WaxyStreamFree mémorise plusieurs sites par profil, avec test HTTPS, sélection immédiate, modification et suppression.
-- La recherche de mises à jour et le test des sites essaient aussi IPv4 si IPv6 tarde à répondre.
+- Accueil Windows sans bordure, bascule F11, position mémorisée et animations du logo.
+- Profils Xtream, M3U et fichier avec avatar, réglages et protection par PIN.
+- WaxyStreamFree avec cartes de sites HTTPS, onglets internes et barre flottante accessible par F6.
+- Catalogue illustré avec recherche, favoris, historique et reprise.
+- Lecteur LibVLC intégré avec volume, pistes disponibles, progression et sauts de 15 secondes sur les sources compatibles.

@@ -33,7 +33,7 @@ static class Look {
    float top=y+h*bottom;
    using var fade=new LinearGradientBrush(new PointF(x,top),new PointF(x,y+h+1),Color.FromArgb(0,shade),shade);
    fade.WrapMode=WrapMode.TileFlipXY;
-   g.FillRectangle(fade,x,top,key=="cinema"?w*.744f:w,h*(1-bottom));
+   g.FillRectangle(fade,x,top,w,h*(1-bottom));
   }
   if(left>0){
    using var fade=new LinearGradientBrush(new PointF(x-1,y),new PointF(x+w*left,y),shade,Color.FromArgb(0,shade));
@@ -57,7 +57,7 @@ class Scene:Panel {
   float s=ScaleFactor;if(s<=0)return;
   foreach(var (c,r) in layout){
    c.Bounds=Rectangle.Round(new RectangleF((Width-1920*s)/2+r.X*s,(Height-1080*s)/2+r.Y*s,r.Width*s,r.Height*s));
-   if(c is TextBox&&Math.Abs(c.Font.Size-29*s)>.1)c.Font=new Font("Segoe UI",29*s,GraphicsUnit.Pixel);
+   if(c is TextBox or ComboBox or CheckBox&&Math.Abs(c.Font.Size-29*s)>.1)c.Font=new Font("Segoe UI",29*s,GraphicsUnit.Pixel);
   }
  }
  public Scene(){
@@ -67,7 +67,10 @@ class Scene:Panel {
  protected override void OnPaint(PaintEventArgs e){
   var g=e.Graphics;Look.Smooth(g);float s=ScaleFactor;if(s<=0)return;
   Look.Art(g,"sky",Width*46/100,0,Width*54/100,Height*22/100,Look.Ink,.77f,.2f);
-  Look.Art(g,"floor",Width*22/100,Height*86/100,Width*55/100,Height*14/100,Look.Ink);
+  for(int i=1;i<=26;i++){
+   using var wave=new Pen(Color.FromArgb(65-i*2,Look.Mint),Math.Max(1f,ScaleFactor*2));
+   g.DrawBezier(wave,-10,Height*(.79f+i*.003f),Width*.12f,Height*(1.12f-i*.002f),Width*.27f,Height*.84f,Width*.55f,Height*1.04f);
+  }
   g.TranslateTransform((Width-1920*s)/2,(Height-1080*s)/2);g.ScaleTransform(s,s);
   Draw(g);
  }
@@ -82,13 +85,13 @@ class Tile:Button {
  readonly string icon;
  readonly bool primary;
  float level;
- bool hover;
+ bool hover; public bool CheckedSite;
  readonly System.Windows.Forms.Timer animator=new(){Interval=16};
  public Tile(string label,Action click,int width,int height,string symbol="",bool accent=false){
   w=width;h=height;icon=symbol;primary=accent;
   Text=AccessibleName=Name=label;Cursor=Cursors.Hand;FlatStyle=FlatStyle.Flat;DoubleBuffered=true;ResizeRedraw=true;
   Click+=(_,_)=>click();
-  MouseEnter+=(_,_)=>{hover=true;if(Parent is Landing)Focus();animator.Start();};
+  MouseEnter+=(_,_)=>{hover=true;animator.Start();};
   MouseLeave+=(_,_)=>{hover=false;animator.Start();};
   GotFocus+=(_,_)=>animator.Start();LostFocus+=(_,_)=>animator.Start();
   animator.Tick+=(_,_)=>{
@@ -97,11 +100,18 @@ class Tile:Button {
   };
  }
  protected override void Dispose(bool disposing){if(disposing)animator.Dispose();base.Dispose(disposing);}
- protected override void OnPaintBackground(PaintEventArgs e)=>e.Graphics.Clear(Parent is Sites&&Top>Parent.Height*.25?Look.Panel:Look.Ink);
+ protected override void OnPaintBackground(PaintEventArgs e){
+  if(Parent is Scene scene){
+   var state=e.Graphics.Save();e.Graphics.TranslateTransform(-Left,-Top);
+   using var paint=new PaintEventArgs(e.Graphics,Bounds);
+   InvokePaintBackground(scene,paint);InvokePaint(scene,paint);e.Graphics.Restore(state);
+  }else base.OnPaintBackground(e);
+ }
  protected override void OnPaint(PaintEventArgs e){
   if(Width==0||Height==0)return;
   var g=e.Graphics;Look.Smooth(g);g.ScaleTransform(Width/(float)w,Height/(float)h);
-  var mint=Look.Mint;
+  var mint=Enabled?Look.Mint:Look.Muted;
+  if(primary&&level>0)mint=Color.FromArgb(110,255,243);
   if(icon is "tv" or "free"){
    bool tv=icon=="tv";
    Color shade=tv?Color.FromArgb(0,16,33):Color.FromArgb(6,13,34);
@@ -109,38 +119,49 @@ class Tile:Button {
    using var bg=new LinearGradientBrush(new Point(0,0),new Point(0,494),shade,Look.Ink);
    g.FillPath(bg,path);var state=g.Save();g.SetClip(path);
    if(tv){
-    Look.Art(g,"waves",0,0,418,249,shade,.72f);
-    Look.Art(g,"television",416,0,434,324,shade,.91f);
+    Look.Art(g,"waves",0,110,850,384,shade,.78f);
+    Look.Art(g,"television",328,99,522,395,shade,.86f,.29f);
    }else{
-    Look.Art(g,"cinema",0,0,850,257,shade,.80f);
-    Look.Art(g,"reel",632,255,218,195,shade,.60f,.20f);
+    Look.Art(g,"cinema",0,109,850,335,shade,.78f);
+
    }
-   Look.Text(g,Text,47,289,tv?68:62,true);
-   Look.Text(g,tv?"Direct · Films · Séries · Replay":"Navigateur TV",47,354,35);
-   Look.Box(g,47,398,190,62,31,level>.4?mint:Color.FromArgb(48,72,104));
-   Look.Text(g,"Ouvrir",47,427,30,true,level>.4?Look.Ink:Color.White,190,true);
+   using var fade=new LinearGradientBrush(new Point(0,92),new Point(0,249),shade,Color.Transparent);
+   g.FillRectangle(fade,0,95,850,151);
+   Look.Text(g,Text,47,77,tv?68:62,true);
+   Look.Text(g,tv?"Direct · Films · Séries · Replay":"Navigateur TV",47,146,35);
+   Look.Box(g,47,375,239,77,18,mint);
+   Look.Text(g,"Ouvrir  ›",47,411,34,true,Look.Ink,239,true);
    g.Restore(state);
    using var line=new Pen(level>0?Color.FromArgb(110+(int)(145*level),mint):Look.Edge,2+6*level);
    g.DrawPath(line,path);
    return;
   }
-  var ink=primary?Look.Ink:Color.White;
+  if(Tag is Site site){
+   Look.Box(g,2,2,w-4,h-4,24,level>0?Color.Teal:Look.Panel,CheckedSite||level>0?mint:Look.Edge);
+   if(Image!=null)g.DrawImage(Image,30,58,60,60);else Look.Text(g,"◎",32,87,46,true,mint);
+   Look.Text(g,site.Name,110,56,33,true,null,420);
+   Look.Text(g,site.Url,110,115,25,false,Color.White,620);
+   if(CheckedSite)Look.Text(g,"● Site actif",540,55,26,true,mint);
+   return;
+  }
+  var ink=!Enabled?Look.Ink:primary?Look.Ink:Color.White;
+  if(MouseButtons==MouseButtons.Left&&hover)g.TranslateTransform(0,3);
   Look.Box(g,2,2,w-4,h-4,Math.Min(22,h/3),primary?mint:Color.FromArgb(18,39+(int)(level*29),60+(int)(level*24)),level>0?mint:primary?mint:Look.Edge,2+3*level);
   float size=h>=95?39:h>=72?29:24;
   if(icon!=""){
    float shift=Text switch{"Mettre à jour"=>158,"Réglages"=>119,_=>98};
-   Look.Text(g,icon,w/2-shift-24,h/2,44,false,ink,60,true,"Segoe MDL2 Assets");
+   Look.Text(g,icon,w/2-shift-24,h/2,44,false,mint,60,true,"Segoe MDL2 Assets");
   }
   Look.Text(g,Text,icon==""?0:60,h/2-2,size,true,ink,icon==""?w:w-60,true);
  }
 }
 class Landing:Scene {
- public Landing(Action iptv,Action browser,Action update,Action settings,Action quit){
+ public Landing(Action iptv,Action browser,Action update,Action toggle,Action quit){
   var left=ActionTile("Mon IPTV",iptv,98,275,850,494,"tv");
   ActionTile("WaxyStreamFree",browser,972,275,850,494,"free");
-  ActionTile("Mettre à jour",update,98,827,585,104,"\uE896");
-  ActionTile("Réglages",settings,707,827,564,104,"\uE713");
-  ActionTile("Quitter",quit,1295,827,527,104,"\uE7E8");
+  ActionTile("Mettre à jour",update,98,807,850,104,"\uE896");
+  ActionTile("Quitter le plein écran",toggle,1380,961,442,76).Name="F11";
+  ActionTile("Quitter",quit,972,807,850,104,"\uE7E8");
   foreach(Control c in Controls){c.GotFocus+=(_,_)=>Invalidate();c.LostFocus+=(_,_)=>Invalidate();}
   VisibleChanged+=(_,_)=>{if(Visible)left.Focus();};
  }
@@ -157,9 +178,6 @@ class Landing:Scene {
     using var path=Look.Round(r,28);using var pen=new Pen(Color.FromArgb(12,Look.Mint),i*4);g.DrawPath(pen,path);
    }
   }
-  Look.Text(g,"Sélectionnez un espace pour commencer",98,1006,28);
-  Look.Box(g,1490,982,92,49,24,Look.Ink,Color.White);
-  Look.Text(g,"F11",1490,1004,26,true,null,92,true);
-  Look.Text(g,"Plein écran",1600,1006,28);
+  Look.Text(g,"F11",1270,999,30,true,Look.Mint);
  }
 }
