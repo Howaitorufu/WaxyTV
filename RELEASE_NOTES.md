@@ -1,3 +1,2 @@
-- Direct, Films et Séries ouvrent une catégorie du fournisseur sans charger tout le catalogue.
-- Le Direct privilégie FR| FRANCE FHD puis la première catégorie disponible, sans lancer de chaîne.
-- Dans Réglages → Mon compte, choisissez une catégorie de lancement par profil ou Automatique.
+- Dans Mon IPTV, passez à l’épisode précédent ou suivant depuis le lecteur, même entre deux saisons.
+- Retrouvez la progression de chaque épisode et gardez le moteur et le format choisis.

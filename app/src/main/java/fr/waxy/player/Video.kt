@@ -49,7 +49,9 @@ import kotlinx.coroutines.*
    owner.lifecycle.addObserver(observer)
    onDispose{owner.lifecycle.removeObserver(observer)}
   }
-  key(card.item.id){Session(vm,card){dismissMenu.value=it}}
+  key(card.item.profile,if(card.item.kind==EP)card.item.parent else card.item.id){
+   Session(vm,card){dismissMenu.value=it}
+  }
  }
 }
 
@@ -63,14 +65,16 @@ private fun View.usable()=usableSurface(isAttachedToWindow,isShown,width,height,
  val item=card.item
  val live=item.kind==LIVE
  val context=LocalContext.current
+ var motor by remember{mutableStateOf(vm.options.motor.resolve(hasMedia3,hasVlc))}
+ var automatic by remember{mutableStateOf(vm.options.motor==Motor.AUTO)}
+ var preferred by remember{mutableStateOf<Map<TrackKind,String>>(emptyMap())}
+ var mode by remember{mutableStateOf(validatedVideoMode(vm.options.videoMode))}
+ key(item.id){
  var resume by remember{mutableLongStateOf(if(live)0 else card.position)}
  var attempt by remember{mutableIntStateOf(0)}
  var generation by remember{mutableIntStateOf(0)}
  val engines=remember{availableEngines()}
- var motor by remember{mutableStateOf(vm.options.motor.resolve(hasMedia3,hasVlc))}
- var automatic by remember{mutableStateOf(vm.options.motor==Motor.AUTO)}
  var paused by remember{mutableStateOf(false)}
- var preferred by remember{mutableStateOf<Map<TrackKind,String>>(emptyMap())}
  var previousError by remember{mutableStateOf("—")}
  fun switchMotor(target:Motor,position:Long,manual:Boolean){
   if(manual)automatic=false
@@ -79,7 +83,6 @@ private fun View.usable()=usableSurface(isAttachedToWindow,isShown,width,height,
   attempt=0
   generation++
  }
- var mode by remember{mutableStateOf(validatedVideoMode(vm.options.videoMode))}
  var controls by remember{mutableStateOf(true)}
  var interaction by remember{mutableIntStateOf(0)}
 
@@ -250,16 +253,32 @@ private fun View.usable()=usableSurface(isAttachedToWindow,isShown,width,height,
    if(controls){
     fun capture(){
      if(ready&&!failed){
-      if(!live)pos=engine.position
+      if(!live)pos=runCatching{engine.position}.getOrDefault(pos)
       preferred=tracks().filter{it.selected && it.kind!=TrackKind.Video && it.label.isNotBlank()}.associate{it.kind to it.label}
      }
     }
     fun retry(){attempt=0;restart()}
-    if(sheet==null)PlayerControls(item.title,motor,info,live,running,pos,length,mode,audio,
+    if(sheet==null){
+     val episodes=if(item.kind==EP && item.parent.isNotBlank()){
+      val adult=vm.options.adult
+      val previous by remember(adult){vm.dao.preceding(item.profile,item.parent,item.number,adult)}.collectAsState(null)
+      val following by remember(adult){vm.dao.following(item.profile,item.parent,item.number,adult)}.collectAsState(null)
+      fun action(target:Card?):(()->Unit)?=target?.let{episode->
+       {
+        if(vm.playing?.item?.id==item.id && vm.options.active==item.profile){
+         if(!ended)capture()
+         vm.play(episode,listOf(episode))
+        }
+       }
+      }
+      EpisodeActions(action(previous),action(following))
+     }else null
+     PlayerControls(item.title,motor,info,live,running,pos,length,mode,audio,
      if(!failed)null else if(retryDelay(attempt)!=null)"Reconnexion…" else "Flux inaccessible ou format incompatible",
      onStep={delta->if(live)vm.zap(delta) else engine.seek(pos+delta*15000L)},
      onPlay={if(ended||failed)restart() else toggle()},onClose={vm.playing=null},
-     onRetry=::retry,onMenu={sheet=it})
+     onRetry=::retry,onMenu={sheet=it},episodes=episodes)
+    }
     sheet?.let{panel->
      PlayerMenu(vm.options,{value->
       if(value!=config){
@@ -283,5 +302,6 @@ private fun View.usable()=usableSurface(isAttachedToWindow,isShown,width,height,
    }
   }
  }
+}
 }
 }

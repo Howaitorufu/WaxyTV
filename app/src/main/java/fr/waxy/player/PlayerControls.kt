@@ -58,18 +58,18 @@ private enum class Symbol { Play,Pause,Back,Forward,Close,Fit,Screen,Audio,Retry
 
 @Composable internal fun TvKey(
  label:String,modifier:Modifier=Modifier,shape:Shape=RoundedCornerShape(15.dp),
- active:Boolean=false,primary:Boolean=false,onClick:()->Unit,content:@Composable ()->Unit
+ active:Boolean=false,primary:Boolean=false,enabled:Boolean=true,onClick:()->Unit,content:@Composable ()->Unit
 ){
  var focused by remember{mutableStateOf(false)}
  val tint=brand
  val border=if(focused)tint else Color.White.copy(if(primary).52f else .20f)
  Box(modifier.onFocusChanged{focused=it.isFocused}
-  .graphicsLayer{scaleX=if(focused)1.035f else 1f;scaleY=scaleX}
+  .graphicsLayer{alpha=if(enabled)1f else .35f;scaleX=if(focused)1.035f else 1f;scaleY=scaleX}
   .clip(shape).background(Color.Black.copy(if(primary).68f else .57f))
   .background(when{focused->tint.copy(.38f);active->tint.copy(.24f);else->Color.White.copy(.045f)})
   .border(if(focused)3.dp else 1.dp,border,shape)
   .semantics{contentDescription=label;selected=active}
-  .clickable(onClick=onClick).padding(horizontal=5.dp),contentAlignment=Alignment.Center
+  .clickable(enabled=enabled,onClick=onClick).padding(horizontal=5.dp),contentAlignment=Alignment.Center
  ){content()}
 }
 
@@ -121,11 +121,13 @@ private enum class Symbol { Play,Pause,Back,Forward,Close,Fit,Screen,Audio,Retry
  }
 }
 
+internal data class EpisodeActions(val previous:(()->Unit)?,val next:(()->Unit)?)
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable internal fun PlayerControls(
  title:String,motor:Motor,info:String,live:Boolean,running:Boolean,pos:Long,length:Long,
  mode:String,audio:String,message:String?,onStep:(Int)->Unit,onPlay:()->Unit,onClose:()->Unit,
- onRetry:()->Unit,onMenu:(Sheet)->Unit
+ onRetry:()->Unit,onMenu:(Sheet)->Unit,episodes:EpisodeActions?
 ){
  val play=remember{FocusRequester()}
  val actions=remember{List(6){FocusRequester()}}
@@ -142,8 +144,19 @@ private enum class Symbol { Play,Pause,Back,Forward,Close,Fit,Screen,Audio,Retry
   Box(Modifier.align(Alignment.TopCenter).padding(horizontal=pad,vertical=if(compact)12.dp else 25.dp)){
    Header(title,motor,info,narrow,compact)
   }
+  val small=episodes!=null && maxWidth<400.dp
   Row(Modifier.align(Alignment.Center),verticalAlignment=Alignment.CenterVertically,
-   horizontalArrangement=Arrangement.spacedBy(if(compact)20.dp else 40.dp)){
+   horizontalArrangement=Arrangement.spacedBy(if(small)4.dp else if(episodes!=null && narrow)10.dp else if(compact)20.dp else 40.dp)){
+   @Composable fun episode(previous:Boolean,action:(()->Unit)?){
+    val label=if(previous)"Épisode précédent" else "Épisode suivant"
+    TvKey(label,Modifier.size(if(small)48.dp else if(compact)58.dp else 76.dp)
+     .focusProperties{down=actions[2]},CircleShape,enabled=action!=null,onClick={action?.invoke()}){
+     Column(horizontalAlignment=Alignment.CenterHorizontally){
+      Glyph(if(previous)Symbol.Previous else Symbol.Next,if(compact)21.dp else 27.dp)
+      if(!narrow)Line(if(previous)"Ép. préc." else "Ép. suiv.",if(compact)10 else 13,bold=true)
+     }
+    }
+   }
    @Composable fun step(delta:Int){
     val previous=delta<0
     val label=if(live){if(previous)"Préc." else "Suiv."}else if(previous)"−15 s" else "+15 s"
@@ -155,12 +168,14 @@ private enum class Symbol { Play,Pause,Back,Forward,Close,Fit,Screen,Audio,Retry
      }
     }
    }
+   if(episodes!=null)episode(true,episodes.previous)
    step(-1)
    TvKey(if(running)"Pause" else "Lire",Modifier.size(if(compact)76.dp else 100.dp)
     .focusRequester(play).focusWhenPlaced().focusProperties{down=actions[2]},CircleShape,primary=true,onClick=onPlay){
     Glyph(if(running)Symbol.Pause else Symbol.Play,if(compact)34.dp else 44.dp)
    }
    step(1)
+   if(episodes!=null)episode(false,episodes.next)
   }
   Column(Modifier.align(Alignment.BottomCenter).padding(horizontal=pad).padding(bottom=if(short)8.dp else 20.dp),
    horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(if(short)6.dp else 16.dp)){

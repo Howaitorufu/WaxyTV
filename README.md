@@ -1,8 +1,11 @@
-# WaxyTV v0.5.19 · Source de référence
+# WaxyTV v0.5.20 · Source de référence
 
 [Windows 10 et 11 x64](windows/README.md) · [Installateur Windows](https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.18-windows/WaxyTV.v0.5.18.exe)
 
 ## Android
+
+- Dans Mon IPTV, passez à l’épisode précédent ou suivant depuis le lecteur, même entre deux saisons.
+- Retrouvez la progression de chaque épisode et gardez le moteur et le format choisis.
 
 - Direct, Films et Séries ouvrent une catégorie du fournisseur sans charger tout le catalogue.
 - Le Direct privilégie FR| FRANCE FHD puis la première catégorie disponible, sans lancer de chaîne.

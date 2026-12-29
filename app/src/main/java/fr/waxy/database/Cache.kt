@@ -53,6 +53,10 @@ interface Library {
  @Query(cards+""" AND e.parent=:parent AND e.kind='Épisodes' AND e.number>:number
  AND (:adult OR e.adult=0) ORDER BY e.number,e.id LIMIT 1""")
  fun following(p:String,parent:String,number:Int,adult:Boolean):Flow<Card?>
+
+ @Query(cards+""" AND e.parent=:parent AND e.kind='Épisodes' AND e.number<:number
+ AND (:adult OR e.adult=0) ORDER BY e.number DESC,e.id DESC LIMIT 1""")
+ fun preceding(p:String,parent:String,number:Int,adult:Boolean):Flow<Card?>
  @Query(cards+" AND (:adult OR e.adult=0) AND e.id=:id")
  fun watch(p:String,id:String,adult:Boolean):Flow<Card?>
  @Query(cards+""" AND (:adult OR e.adult=0) AND e.kind IN (:kinds)
