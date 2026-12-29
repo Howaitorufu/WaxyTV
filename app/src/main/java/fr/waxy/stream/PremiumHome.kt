@@ -104,7 +104,10 @@ internal fun PremiumHome(iptv: () -> Unit, browser: () -> Unit, settings: () -> 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Art(R.drawable.home_mark, Modifier.padding(horizontal = gap).size((94*s).dp,(104*s).dp))
                 Column(Modifier.weight(1f)) {
-                    Label("WaxyTV", 76*s, true)
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val titleSize=minOf(76*s,maxWidth.value/(4.5f*scale))
+                        Label("WaxyTV",titleSize,true)
+                    }
                     if (wide) Label("Votre divertissement, à votre façon.", maxOf(12f,34*s))
                 }
                 val context = LocalContext.current
