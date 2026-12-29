@@ -19,6 +19,30 @@ class BrowserActivity : Activity() {
     private var video:View? = null
     private var callback:WebChromeClient.CustomViewCallback? = null
     private var backAt = -1000L
+    private var smart=false
+    private val navigation by lazy { assets.open("nav.js").bufferedReader().use { it.readText() } }
+    private fun setMode(enabled:Boolean) {
+        stopMoving()
+        pointer.visibility=View.GONE
+        smart=enabled
+        prefs.edit().putBoolean("smart",enabled).apply()
+        tabs.forEach { syncMode(it.web) }
+        notice(if(enabled) "Mode TV intelligent (Bêta)" else "Mode Curseur")
+    }
+    private fun syncMode(web:WebView) {
+        web.evaluateJavascript(if(smart) navigation+"\nwindow.__waxyLab(0)"
+            else "window.__waxyLab && window.__waxyLab(-1)",null)
+    }
+    private fun select(key:Int) {
+        val web=current.web
+        web.evaluateJavascript("window.__waxyLab && window.__waxyLab($key)") { value ->
+            if(key!=1 || !smart || tabs.lastOrNull()?.web!==web || video!=null || !hasWindowFocus()) return@evaluateJavascript
+            val point=runCatching { org.json.JSONArray(value) }.getOrNull() ?: return@evaluateJavascript
+            val x=point.optDouble(0)
+            val y=point.optDouble(1)
+            if(x in 0.0..1.0 && y in 0.0..1.0) clickAtPointer((x*web.width).toFloat(),(y*web.height).toFloat())
+        }
+    }
     private var direction = 0
     private var started = 0L
     private val density get() = resources.displayMetrics.density
@@ -56,6 +80,7 @@ class BrowserActivity : Activity() {
         root.addView(pointer,dp(18),dp(18))
         pointer.visibility=View.GONE
         root.post { pointer.x=root.width/2f; pointer.y=root.height/2f }
+        smart=prefs.getBoolean("smart",false)
         open()
         if(intent.getBooleanExtra("settings",false) || site.active.isBlank()) {
             pointer.visibility=View.GONE
@@ -101,6 +126,9 @@ class BrowserActivity : Activity() {
                 override fun onPageStarted(v:WebView,url:String,icon:Bitmap?) {
                     failed=null
                     record(url)
+                }
+                override fun onPageFinished(v:WebView,url:String) {
+                    if(smart && failed==null) syncMode(v)
                 }
                 override fun doUpdateVisitedHistory(v:WebView,url:String,reload:Boolean) = record(url)
                 override fun onReceivedError(v:WebView,r:WebResourceRequest,e:WebResourceError) {
@@ -200,29 +228,61 @@ class BrowserActivity : Activity() {
             orientation=LinearLayout.VERTICAL
             setPadding(dp(20),dp(8),dp(20),dp(12))
         }
-        val dlg=AlertDialog.Builder(this).setTitle("WaxyStreamFree · Réglages")
-            .setView(ScrollView(this).apply { addView(panel) }).create()
-        fun label(value:String) = TextView(this).apply { text=value; panel.addView(this) }
+        val aqua=Color.rgb(33,245,231)
+        val dlg=android.app.Dialog(this,android.R.style.Theme_Material_NoActionBar)
+        dlg.setContentView(ScrollView(this).apply {
+            setBackgroundColor(Color.rgb(3,13,31))
+            addView(panel)
+        })
+        fun card(view:TextView) {
+            view.setTextColor(Color.WHITE)
+            view.setPadding(dp(16),dp(12),dp(16),dp(12))
+            view.minimumHeight=dp(50)
+            fun render(focused:Boolean) {
+                view.background=android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius=dp(15).toFloat()
+                    setColor(if(focused) Color.rgb(0,86,99) else Color.rgb(17,37,59))
+                    setStroke(dp(if(focused) 3 else 1),if(focused) aqua else Color.rgb(44,79,98))
+                }
+                view.elevation=if(focused) dp(8).toFloat() else 0f
+            }
+            render(false)
+            view.setOnFocusChangeListener { _,focused -> render(focused) }
+            panel.addView(view,LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(8) })
+        }
+        fun label(value:String,heading:Boolean=false) = TextView(this).apply {
+            text=value
+            textSize=if(heading) 20f else 16f
+            setTextColor(if(heading) aqua else Color.WHITE)
+            setPadding(0,dp(if(heading) 18 else 8),0,dp(4))
+            panel.addView(this)
+        }
         fun action(title:String,block:()->Unit) = Button(this).apply {
             text=title
             isAllCaps=false
+            gravity=Gravity.START or Gravity.CENTER_VERTICAL
             setOnClickListener { block() }
-            panel.addView(this)
+            card(this)
         }
-        label("Dernière page\n${visits.lastOrNull() ?: "Aucune"}\n\nAdresse de démarrage")
+        label("WaxyStreamFree · Réglages",true)
+        action("←  Fermer") { dlg.dismiss() }
+        label("⌂  Site de démarrage",true)
         val field=EditText(this).apply {
             setSingleLine()
             inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
             hint="https://…"
             setText(site.active)
-            panel.addView(this)
+            card(this)
+            setHintTextColor(Color.LTGRAY)
         }
         val status=label("")
         var probe:WebView?=null
         fun applyUrl(url:String) {
+            val changed=url!=site.active
             save(site.change(url))
+            notice("Adresse enregistrée")
             dlg.dismiss()
-            if(!intent.getBooleanExtra("settings",false)) navigate(url)
+            if((changed || current.web.url==null || current.failed!=null) && !intent.getBooleanExtra("settings",false)) navigate(url)
         }
         val test=action("Tester et enregistrer") {
             val url=field.text.toString().trim()
@@ -262,13 +322,41 @@ class BrowserActivity : Activity() {
         }
         site.previous?.let { action("Restaurer · $it") { applyUrl(it) } }
         label("Aucun site fourni. Utilisez uniquement des contenus autorisés. Votre adresse reste sur cet appareil après les mises à jour.")
-        action("Navigation et redirections observées") {
-            AlertDialog.Builder(this).setMessage(visits.joinToString("\n→ ")).setPositiveButton("Fermer",null).show()
+        label("✥  Navigation",true)
+        label("Menu pour changer de mode · Maintenez Menu pour ouvrir les réglages.")
+        val modes=mutableMapOf<Boolean,Button>()
+        fun updateModes() {
+            modes.forEach { (enabled,button) ->
+                button.isSelected=smart==enabled
+                val title=if(enabled) "Mode TV intelligent (Bêta)" else "Mode Curseur"
+                button.text=title + if(button.isSelected) "   ✓ Actif" else ""
+            }
         }
-        action("Licence BSD") {
-            AlertDialog.Builder(this).setMessage(assets.open("BSD-3-Clause.txt").bufferedReader().use { it.readText() })
-                .setPositiveButton("Fermer",null).show()
+        for(enabled in listOf(false,true)) {
+            modes[enabled]=action("") {
+                setMode(enabled)
+                updateModes()
+                if(current.web.url!=null && !intent.getBooleanExtra("settings",false)) dlg.dismiss()
+            }
         }
+        updateModes()
+        label("Mode expérimental : certains sites ou lecteurs peuvent présenter des incompatibilités. Vous pouvez revenir au mode Curseur à tout moment.")
+        label("↶  Dernière page",true)
+        val last=visits.lastOrNull()
+        label(last ?: "Aucune")
+        if(last!=null && validSite(last)) action("Reprendre") {
+            intent.removeExtra("settings")
+            dlg.dismiss()
+            if(current.web.url!=last) current.web.loadUrl(last)
+        }
+        label("⚙  Avancé",true)
+        fun details(title:String,value:String) {
+            lateinit var content:TextView
+            action(title) { content.visibility=if(content.visibility==View.GONE) View.VISIBLE else View.GONE }
+            content=label(value).apply { visibility=View.GONE; isFocusable=true }
+        }
+        details("Navigation et redirections observées",visits.joinToString("\n→ ").ifEmpty { "Aucune" })
+        details("Licence BSD",assets.open("BSD-3-Clause.txt").bufferedReader().use { it.readText() })
         dlg.setOnDismissListener { probe?.destroy(); probe=null; if(intent.getBooleanExtra("settings",false) || site.active.isBlank()) finish() }
         dlg.show()
         if(site.active.isBlank()) field.requestFocus() else test.requestFocus()
@@ -293,15 +381,19 @@ class BrowserActivity : Activity() {
             val y=pointer.y+dy
             pointer.x=x.coerceIn(0f,(root.width-pointer.width).coerceAtLeast(0).toFloat())
             pointer.y=y.coerceIn(0f,(root.height-pointer.height).coerceAtLeast(0).toFloat())
-            current.web.scrollBy((x-pointer.x).toInt(),(y-pointer.y).toInt())
+            val web=current.web
+            val sx=(x-pointer.x).toInt()
+            val sy=(y-pointer.y).toInt()
+            if(sx!=0 && web.canScrollHorizontally(sx)) web.scrollBy(sx,0)
+            if(sy!=0 && web.canScrollVertically(sy)) web.scrollBy(0,sy)
             root.postOnAnimation(this)
         }
     }
-    private fun clickAtPointer() {
+    private fun clickAtPointer(x:Float=pointer.x+pointer.width/2,y:Float=pointer.y+pointer.height/2) {
         val time=SystemClock.uptimeMillis()
         val web=current.web
         for(action in listOf(MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP)) {
-            val event=MotionEvent.obtain(time,time,action,pointer.x+pointer.width/2,pointer.y+pointer.height/2,0)
+            val event=MotionEvent.obtain(time,time,action,x,y,0)
             event.source=InputDevice.SOURCE_TOUCHSCREEN
             web.dispatchTouchEvent(event)
             event.recycle()
@@ -313,8 +405,23 @@ class BrowserActivity : Activity() {
             if(event.action==KeyEvent.ACTION_UP) onBackPressed()
             return true
         }
+        if(key==KeyEvent.KEYCODE_MENU) {
+            if(event.action==KeyEvent.ACTION_UP && !event.isCanceled) {
+                if(event.eventTime-event.downTime>=ViewConfiguration.getLongPressTimeout()) settings()
+                else setMode(!smart)
+            }
+            return true
+        }
+        if(event.action==KeyEvent.ACTION_UP && key==direction && direction!=0) {
+            stopMoving()
+            return true
+        }
         if(video!=null || current.web.onCheckIsTextEditor()) return super.dispatchKeyEvent(event)
         if(key in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) {
+            if(smart) {
+                if(event.action==KeyEvent.ACTION_DOWN) select(key)
+                return true
+            }
             if(event.action==KeyEvent.ACTION_DOWN && direction!=key) {
                 stopMoving()
                 pointer.visibility=View.VISIBLE
@@ -322,13 +429,13 @@ class BrowserActivity : Activity() {
                 direction=key
                 started=SystemClock.uptimeMillis()
                 move.run()
-            } else if(event.action==KeyEvent.ACTION_UP && key==direction) stopMoving()
+            }
             return true
         }
         if(key in listOf(KeyEvent.KEYCODE_DPAD_CENTER,KeyEvent.KEYCODE_ENTER)) {
             if(event.action==KeyEvent.ACTION_UP) {
                 stopMoving()
-                clickAtPointer()
+                if(smart) select(1) else clickAtPointer()
             }
             return true
         }

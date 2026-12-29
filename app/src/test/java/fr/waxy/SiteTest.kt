@@ -16,6 +16,10 @@ class SiteTest {
         assertEquals("",Site(0,DEFAULT_SITE,null).migrate(27).active)
         assertNull(Site(27,DEFAULT_SITE,null).change(old.active).previous)
     }
+    @Test fun preserveBothAddressesFromVersion31() {
+        val old=Site(31,"https://a.example/start","https://b.example/")
+        assertEquals(old.copy(version=32),old.migrate(32).migrate(32))
+    }
     @Test fun swap() {
         val old=Site(31,"https://a.example",null)
         val other=old.change("https://b.example")

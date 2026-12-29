@@ -44,7 +44,6 @@ private fun Art(id: Int, modifier: Modifier) {
         val vertical = bottom?.let { Brush.verticalGradient(it to clear, 1f to shade) }
         val edge = when (id) {
             R.drawable.home_sky, R.drawable.home_reel -> .20f
-            R.drawable.home_mark -> .08f
             else -> null
         }?.let { Brush.horizontalGradient(0f to shade, it to clear) }
         onDrawWithContent {
@@ -57,6 +56,28 @@ private fun Art(id: Int, modifier: Modifier) {
             }
             edge?.let { drawRect(it) }
         }
+    }
+    if (id == R.drawable.home_mark) {
+        val resources = LocalContext.current.resources
+        val mark = remember(resources) {
+            val bitmap = android.graphics.BitmapFactory.decodeResource(resources, id)
+                .copy(android.graphics.Bitmap.Config.ARGB_8888, true)
+            bitmap.setHasAlpha(true)
+            // Remove the dark matte, unpremultiplying only antialiased edge pixels.
+            for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) {
+                val pixel = bitmap.getPixel(x,y)
+                val green = android.graphics.Color.green(pixel)
+                if (green >= 155) continue
+                val alpha = ((green - 20) / 135f).coerceAtLeast(0f)
+                fun channel(c:Int, bg:Int) = (bg + (c-bg)/alpha).toInt().coerceIn(0,255)
+                bitmap.setPixel(x,y, if (alpha == 0f) 0 else android.graphics.Color.argb(
+                    (255*alpha).toInt(), channel(android.graphics.Color.red(pixel),1),
+                    channel(green,8), channel(android.graphics.Color.blue(pixel),15)))
+            }
+            bitmap.asImageBitmap()
+        }
+        Image(mark, null, modifier, contentScale = ContentScale.FillBounds)
+        return
     }
     Image(painterResource(id), null, faded, contentScale = ContentScale.FillBounds)
 }
@@ -102,7 +123,17 @@ internal fun PremiumHome(iptv: () -> Unit, browser: () -> Unit, settings: () -> 
             Spacer(Modifier.height(if (wide) (52*s).dp else gap))
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 Action(true,s,Modifier.weight(1f),update)
-                Action(false,s,Modifier.weight(1f),settings)
+                val context = LocalContext.current
+                Action(false,s,Modifier.weight(.63f),{
+                    val url = "https://ko-fi.com/waxy360"
+                    try {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        android.app.AlertDialog.Builder(context).setMessage("Ouvrez ce lien sur votre téléphone : $url")
+                            .setPositiveButton("Fermer",null).show()
+                    }
+                }, donation = true)
+                Action(false,s,Modifier.weight(.88f),settings)
             }
             Spacer(Modifier.height((46*s).dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -166,36 +197,38 @@ private fun Space(first: Boolean, s: Float, width: Float, click: () -> Unit) {
 }
 
 @Composable
-private fun Action(download:Boolean,s:Float,mod:Modifier,click:()->Unit) {
+private fun Action(download:Boolean,s:Float,mod:Modifier,click:()->Unit,donation:Boolean=false) {
     Target(mod,(20*s).dp,click) { focus ->
         Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(
             lerp(Color(0xff173349),Color(0xff006773),focus),Color(0xff101f34))))
             .heightIn(min=maxOf(48.dp,(94*s).dp)).padding(6.dp),
             horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
-            Canvas(Modifier.size(maxOf(19.dp,(49*s).dp))) {
-                val r = size.width/2
-                val stroke = Stroke(r*.19f,cap=StrokeCap.Round,join=StrokeJoin.Round)
-                val path = Path()
-                if(download) {
-                    path.moveTo(r,.1f*r); path.lineTo(r,1.3f*r)
-                    path.moveTo(.57f*r,.87f*r); path.lineTo(r,1.3f*r); path.lineTo(1.43f*r,.87f*r)
-                    path.moveTo(.13f*r,1.47f*r); path.lineTo(.13f*r,1.84f*r)
-                    path.lineTo(1.87f*r,1.84f*r); path.lineTo(1.87f*r,1.47f*r)
-                } else {
-                    drawCircle(Color.White,r*.31f,style=stroke)
-                    repeat(32) { i ->
-                        val angle = i*Math.PI/16
-                        val length = if(i%4<2) r*.97 else r*.77
-                        val x = r+(length*Math.cos(angle)).toFloat()
-                        val y = r+(length*Math.sin(angle)).toFloat()
-                        if(i==0) path.moveTo(x,y) else path.lineTo(x,y)
+            if (donation) Label("☕ Don",maxOf(14f,39*s),true) else {
+                Canvas(Modifier.size(maxOf(19.dp,(49*s).dp))) {
+                    val r = size.width/2
+                    val stroke = Stroke(r*.19f,cap=StrokeCap.Round,join=StrokeJoin.Round)
+                    val path = Path()
+                    if(download) {
+                        path.moveTo(r,.1f*r); path.lineTo(r,1.3f*r)
+                        path.moveTo(.57f*r,.87f*r); path.lineTo(r,1.3f*r); path.lineTo(1.43f*r,.87f*r)
+                        path.moveTo(.13f*r,1.47f*r); path.lineTo(.13f*r,1.84f*r)
+                        path.lineTo(1.87f*r,1.84f*r); path.lineTo(1.87f*r,1.47f*r)
+                    } else {
+                        drawCircle(Color.White,r*.31f,style=stroke)
+                        repeat(32) { i ->
+                            val angle = i*Math.PI/16
+                            val length = if(i%4<2) r*.97 else r*.77
+                            val x = r+(length*Math.cos(angle)).toFloat()
+                            val y = r+(length*Math.sin(angle)).toFloat()
+                            if(i==0) path.moveTo(x,y) else path.lineTo(x,y)
+                        }
+                        path.close()
                     }
-                    path.close()
+                    drawPath(path,Color.White,style=stroke)
                 }
-                drawPath(path,Color.White,style=stroke)
+                Spacer(Modifier.width((24*s).dp))
+                Label(if(download) "Mettre à jour" else "Réglages",maxOf(14f,39*s),true)
             }
-            Spacer(Modifier.width((24*s).dp))
-            Label(if(download) "Mettre à jour" else "Réglages",maxOf(14f,39*s),true)
         }
     }
 }

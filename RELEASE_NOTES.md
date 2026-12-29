@@ -1,2 +1,3 @@
-- Dans Mon IPTV, passez à l’épisode précédent ou suivant depuis le lecteur, même entre deux saisons.
-- Retrouvez la progression de chaque épisode et gardez le moteur et le format choisis.
+- Dans WaxyStreamFree, utilisez Menu pour changer de mode et maintenez Menu pour ouvrir les réglages.
+- Le mode Curseur défile aux bords. Le mode TV intelligent (Bêta) sélectionne les éléments avec les flèches et OK.
+- Retrouvez le logo sur fond transparent et le bouton facultatif ☕ Don sur l’accueil.
