@@ -7,11 +7,19 @@ import android.os.*
 import android.view.*
 import android.webkit.*
 import android.widget.*
-import fr.waxy.BuildConfig
+import android.content.Intent
+import android.net.Uri
+import java.net.URI
 
-class BrowserActivity : Activity() {
-    private val prefs by lazy { getSharedPreferences("browser", MODE_PRIVATE) }
-    private lateinit var site:Site
+class DonationActivity : BrowserActivity()
+
+open class BrowserActivity : Activity() {
+    private val donation get()=this is DonationActivity
+    private val store by lazy { SiteStore(getSharedPreferences("browser",MODE_PRIVATE)) }
+    private var siteId:String?=null
+    private val selected get()=store.data.find(siteId)
+    private var hasPage=false
+    private var shortcut:TextView?=null
     private lateinit var root:FrameLayout
     private lateinit var pointer:View
     private val tabs = mutableListOf<Tab>()
@@ -21,11 +29,14 @@ class BrowserActivity : Activity() {
     private var backAt = -1000L
     private var smart=false
     private val navigation by lazy { assets.open("nav.js").bufferedReader().use { it.readText() } }
-    private fun setMode(enabled:Boolean) {
+    private fun setMode(enabled:Boolean,remember:Boolean=true) {
+        if(!donation && remember) {
+            val item=selected
+            store.save(if(item?.tv!=null) store.data.put(item.copy(tv=enabled)) else store.data.copy(global=enabled))
+        }
         stopMoving()
         pointer.visibility=View.GONE
         smart=enabled
-        prefs.edit().putBoolean("smart",enabled).apply()
         tabs.forEach { syncMode(it.web) }
         notice(if(enabled) "Mode TV intelligent (Bêta)" else "Mode Curseur")
     }
@@ -47,22 +58,26 @@ class BrowserActivity : Activity() {
     private var started = 0L
     private val density get() = resources.displayMetrics.density
     private fun dp(v:Int) = (v*density).toInt()
-    private fun save(value:Site) {
-        site=value
-        prefs.edit().putInt("version",value.version).putString("active",value.active)
-            .putString("previous",value.previous).apply()
+    private fun external(url:String) {
+        if(!validSite(url)) return
+        val intent=Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
+        try { startActivity(intent) }
+        catch (_:android.content.ActivityNotFoundException) { notice("Aucun navigateur disponible") }
+        catch (_:SecurityException) { notice("Ouverture refusée") }
+    }
+    private fun confirmExternal(url:String) {
+        if(!validSite(url) || isFinishing) return
+        AlertDialog.Builder(this).setTitle("Continuer dans le navigateur ?")
+            .setMessage(URI(url).host).setNegativeButton("Annuler",null)
+            .setPositiveButton("Ouvrir") { _,_ -> external(url) }.show()
     }
 
     override fun onCreate(state:Bundle?) {
         super.onCreate(state)
         if(Build.VERSION.SDK_INT>=28 && !configured) {
-            WebView.setDataDirectorySuffix("stream")
+            WebView.setDataDirectorySuffix(if(donation) "donation" else "stream")
             configured=true
         }
-        val old=Site(prefs.getInt("version",0),prefs.getString("active",null) ?: DEFAULT_SITE,
-            prefs.getString("previous",null))
-        site=old.migrate(BuildConfig.VERSION_CODE)
-        if(site!=old) save(site)
         root=FrameLayout(this)
         setContentView(root)
         pointer=object:View(this) {
@@ -80,14 +95,38 @@ class BrowserActivity : Activity() {
         root.addView(pointer,dp(18),dp(18))
         pointer.visibility=View.GONE
         root.post { pointer.x=root.width/2f; pointer.y=root.height/2f }
-        smart=prefs.getBoolean("smart",false)
         open()
-        if(intent.getBooleanExtra("settings",false) || site.active.isBlank()) {
-            pointer.visibility=View.GONE
-            settings()
-        } else current.web.loadUrl(site.active)
+        shortcut=TextView(this).apply {
+            text=if(donation) "↗  Navigateur" else "▦  Mes sites"
+            setTextColor(Color.rgb(59,251,232))
+            textSize=14f
+            gravity=Gravity.CENTER
+            setPadding(dp(12),0,dp(12),0)
+            background=android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius=dp(22).toFloat()
+                setColor(Color.rgb(7,29,49))
+            }
+            setOnClickListener { if(donation) confirmExternal(DON_URL) else settings(true) }
+            root.addView(this,FrameLayout.LayoutParams(-2,dp(44),Gravity.BOTTOM or Gravity.END).apply {
+                setMargins(dp(10),dp(10),dp(10),dp(10))
+            })
+        }
+        pointer.bringToFront()
+        if(donation) {
+            hasPage=true
+            current.web.loadUrl(DON_URL)
+            return
+        }
+        val start=store.data.launch()
+        smart=store.data.global
+        if(intent.getBooleanExtra("settings",false) || start==null) settings()
+        else visit(start.first,start.second)
     }
-    companion object { private var configured=false; private var lastHistory=listOf<String>() }
+    companion object {
+        private const val DON_URL="https://ko-fi.com/waxy360"
+        private var configured=false
+        private var lastHistory=listOf<String>()
+    }
 
     override fun onWindowFocusChanged(focus:Boolean) {
         super.onWindowFocusChanged(focus)
@@ -115,7 +154,16 @@ class BrowserActivity : Activity() {
             web.setDownloadListener { _,_,_,_,_ -> notice("Téléchargement bloqué") }
             web.webViewClient=object:WebViewClient() {
                 override fun shouldOverrideUrlLoading(v:WebView,url:String):Boolean {
-                    if(validSite(url)) return false
+                    if(validSite(url)) {
+                        if(donation && !URI(url).host.equals("ko-fi.com",true)) {
+                            root.post {
+                                if(tabs.size>1 && current.web===v) closeTab()
+                                if(!isDestroyed) confirmExternal(url)
+                            }
+                            return true
+                        }
+                        return false
+                    }
                     notice("Seules les adresses HTTPS sont autorisées")
                     return true
                 }
@@ -129,8 +177,14 @@ class BrowserActivity : Activity() {
                 }
                 override fun onPageFinished(v:WebView,url:String) {
                     if(smart && failed==null) syncMode(v)
+                    if(!donation && failed==null && tabs.firstOrNull()===this@Tab && v.url==url)
+                        store.visit(siteId,url)
                 }
-                override fun doUpdateVisitedHistory(v:WebView,url:String,reload:Boolean) = record(url)
+                override fun doUpdateVisitedHistory(v:WebView,url:String,reload:Boolean) {
+                    record(url)
+                    if(!donation && failed==null && tabs.firstOrNull()===this@Tab && v.progress==100)
+                        store.visit(siteId,url)
+                }
                 override fun onReceivedError(v:WebView,r:WebResourceRequest,e:WebResourceError) {
                     if(r.isForMainFrame) failure(r.url.toString())
                 }
@@ -147,7 +201,7 @@ class BrowserActivity : Activity() {
                     if(!gesture || v!==current.web || tabs.size>=5 || video!=null) return false
                     (msg.obj as WebView.WebViewTransport).webView=open().web
                     msg.sendToTarget()
-                    notice("Nouvel onglet · Deux retours pour fermer")
+                    if(!donation) notice("Nouvel onglet · Deux retours pour fermer")
                     return true
                 }
                 override fun onCloseWindow(v:WebView) {
@@ -156,6 +210,7 @@ class BrowserActivity : Activity() {
                 override fun onShowCustomView(view:View,cb:CustomViewCallback) {
                     if(video!=null || tabs.lastOrNull()!==this@Tab) return cb.onCustomViewHidden()
                     stopMoving()
+                    shortcut?.visibility=View.GONE
                     video=view
                     callback=cb
                     root.addView(view,-1,-1)
@@ -178,6 +233,7 @@ class BrowserActivity : Activity() {
 
     private fun exitVideo() {
         val view=video ?: return
+        shortcut?.visibility=View.VISIBLE
         video=null
         root.removeView(view)
         pointer.visibility=View.GONE
@@ -206,162 +262,44 @@ class BrowserActivity : Activity() {
         backAt=-1000
         if(current.failed!=null) errorScreen(current)
     }
-    private fun navigate(url:String) {
+    private fun visit(item:Bookmark,url:String=item.url) {
+        if(siteId==item.id && current.web.url==url && current.failed==null) return
+        exitVideo()
         while(tabs.size>1) dispose()
+        siteId=item.id
+        hasPage=true
+        smart=item.smart(store.data.global)
         current.failed=null
-        current.web.loadUrl(url)
+        current.web.apply {
+            visibility=View.VISIBLE
+            onResume()
+            requestFocus()
+            loadUrl(url)
+        }
     }
     private fun notice(msg:String) = Toast.makeText(this,msg,Toast.LENGTH_SHORT).show()
     private fun errorScreen(tab:Tab) {
         val url=tab.failed ?: return
-        AlertDialog.Builder(this).setTitle("Site inaccessible").setMessage(url)
+        val dlg=AlertDialog.Builder(this).setTitle("Site inaccessible")
             .setPositiveButton("Réessayer") { _,_ ->
                 tab.failed=null
-                tab.web.loadUrl(if(validSite(url)) url else site.active)
-            }.setNegativeButton("Modifier l’adresse") { _,_ -> settings() }.show()
-    }
-
-    private fun settings() {
-        stopMoving()
-        val visits=current.history.ifEmpty { lastHistory }
-        val panel=LinearLayout(this).apply {
-            orientation=LinearLayout.VERTICAL
-            setPadding(dp(20),dp(8),dp(20),dp(12))
-        }
-        val aqua=Color.rgb(33,245,231)
-        val dlg=android.app.Dialog(this,android.R.style.Theme_Material_NoActionBar)
-        dlg.setContentView(ScrollView(this).apply {
-            setBackgroundColor(Color.rgb(3,13,31))
-            addView(panel)
-        })
-        fun card(view:TextView) {
-            view.setTextColor(Color.WHITE)
-            view.setPadding(dp(16),dp(12),dp(16),dp(12))
-            view.minimumHeight=dp(50)
-            fun render(focused:Boolean) {
-                view.background=android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius=dp(15).toFloat()
-                    setColor(if(focused) Color.rgb(0,86,99) else Color.rgb(17,37,59))
-                    setStroke(dp(if(focused) 3 else 1),if(focused) aqua else Color.rgb(44,79,98))
-                }
-                view.elevation=if(focused) dp(8).toFloat() else 0f
+                if(validSite(url)) tab.web.loadUrl(url) else tab.web.reload()
             }
-            render(false)
-            view.setOnFocusChangeListener { _,focused -> render(focused) }
-            panel.addView(view,LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(8) })
-        }
-        fun label(value:String,heading:Boolean=false) = TextView(this).apply {
-            text=value
-            textSize=if(heading) 20f else 16f
-            setTextColor(if(heading) aqua else Color.WHITE)
-            setPadding(0,dp(if(heading) 18 else 8),0,dp(4))
-            panel.addView(this)
-        }
-        fun action(title:String,block:()->Unit) = Button(this).apply {
-            text=title
-            isAllCaps=false
-            gravity=Gravity.START or Gravity.CENTER_VERTICAL
-            setOnClickListener { block() }
-            card(this)
-        }
-        label("WaxyStreamFree · Réglages",true)
-        action("←  Fermer") { dlg.dismiss() }
-        label("⌂  Site de démarrage",true)
-        val field=EditText(this).apply {
-            setSingleLine()
-            inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
-            hint="https://…"
-            setText(site.active)
-            card(this)
-            setHintTextColor(Color.LTGRAY)
-        }
-        val status=label("")
-        var probe:WebView?=null
-        fun applyUrl(url:String) {
-            val changed=url!=site.active
-            save(site.change(url))
-            notice("Adresse enregistrée")
-            dlg.dismiss()
-            if((changed || current.web.url==null || current.failed!=null) && !intent.getBooleanExtra("settings",false)) navigate(url)
-        }
-        val test=action("Tester et enregistrer") {
-            val url=field.text.toString().trim()
-            if(!validSite(url)) {
-                field.error="Saisissez une adresse HTTPS valide"
-                return@action
-            }
-            status.text="Test en cours…"
-            probe?.destroy()
-            val check=WebView(this)
-            probe=check
-            check.settings.allowFileAccess=false
-            check.settings.allowContentAccess=false
-            fun finishTest(ok:Boolean) {
-                if(probe!==check) return
-                probe=null
-                check.postDestroy()
-                if(ok && field.text.toString().trim()==url) applyUrl(url)
-                else status.text="Test échoué ou adresse modifiée. Adresse conservée."
-            }
-            check.webViewClient=object:WebViewClient() {
-                override fun shouldOverrideUrlLoading(v:WebView,u:String):Boolean {
-                    if(validSite(u)) return false
-                    finishTest(false)
-                    return true
-                }
-                override fun onReceivedError(v:WebView,r:WebResourceRequest,e:WebResourceError) {
-                    if(r.isForMainFrame) finishTest(false)
-                }
-                override fun onReceivedHttpError(v:WebView,r:WebResourceRequest,e:WebResourceResponse) {
-                    if(r.isForMainFrame) finishTest(false)
-                }
-                override fun onPageFinished(v:WebView,u:String) = finishTest(validSite(u))
-            }
-            root.postDelayed({finishTest(false)},15000)
-            check.loadUrl(url)
-        }
-        site.previous?.let { action("Restaurer · $it") { applyUrl(it) } }
-        label("Aucun site fourni. Utilisez uniquement des contenus autorisés. Votre adresse reste sur cet appareil après les mises à jour.")
-        label("✥  Navigation",true)
-        label("Menu pour changer de mode · Maintenez Menu pour ouvrir les réglages.")
-        val modes=mutableMapOf<Boolean,Button>()
-        fun updateModes() {
-            modes.forEach { (enabled,button) ->
-                button.isSelected=smart==enabled
-                val title=if(enabled) "Mode TV intelligent (Bêta)" else "Mode Curseur"
-                button.text=title + if(button.isSelected) "   ✓ Actif" else ""
-            }
-        }
-        for(enabled in listOf(false,true)) {
-            modes[enabled]=action("") {
-                setMode(enabled)
-                updateModes()
-                if(current.web.url!=null && !intent.getBooleanExtra("settings",false)) dlg.dismiss()
-            }
-        }
-        updateModes()
-        label("Mode expérimental : certains sites ou lecteurs peuvent présenter des incompatibilités. Vous pouvez revenir au mode Curseur à tout moment.")
-        label("↶  Dernière page",true)
-        val last=visits.lastOrNull()
-        label(last ?: "Aucune")
-        if(last!=null && validSite(last)) action("Reprendre") {
-            intent.removeExtra("settings")
-            dlg.dismiss()
-            if(current.web.url!=last) current.web.loadUrl(last)
-        }
-        label("⚙  Avancé",true)
-        fun details(title:String,value:String) {
-            lateinit var content:TextView
-            action(title) { content.visibility=if(content.visibility==View.GONE) View.VISIBLE else View.GONE }
-            content=label(value).apply { visibility=View.GONE; isFocusable=true }
-        }
-        details("Navigation et redirections observées",visits.joinToString("\n→ ").ifEmpty { "Aucune" })
-        details("Licence BSD",assets.open("BSD-3-Clause.txt").bufferedReader().use { it.readText() })
-        dlg.setOnDismissListener { probe?.destroy(); probe=null; if(intent.getBooleanExtra("settings",false) || site.active.isBlank()) finish() }
+        if(donation) dlg.setNegativeButton("Navigateur externe") { _,_ -> external(DON_URL) }
+        else dlg.setNegativeButton("Mes sites") { _,_ -> settings() }
         dlg.show()
-        if(site.active.isBlank()) field.requestFocus() else test.requestFocus()
     }
-    private fun WebView.postDestroy() { root.post { destroy() } }
+    private fun settings(quick:Boolean=false) {
+        stopMoving()
+        if(donation) return confirmExternal(DON_URL)
+        val history=current.history.ifEmpty { lastHistory }.mapNotNull {
+            if(validSite(it)) URI(it).host else null
+        }
+        SitePanel(this,store,siteId,history,::visit,{
+            val mode=selected?.smart(store.data.global) ?: store.data.global
+            if(smart!=mode) setMode(mode,false)
+        },{ if(!hasPage) finish() }).show(quick)
+    }
 
     private val hidePointer=Runnable { pointer.visibility=View.GONE }
     private fun stopMoving() {
@@ -392,6 +330,12 @@ class BrowserActivity : Activity() {
     private fun clickAtPointer(x:Float=pointer.x+pointer.width/2,y:Float=pointer.y+pointer.height/2) {
         val time=SystemClock.uptimeMillis()
         val web=current.web
+        val button=shortcut
+        if(!smart && button!=null && button.isShown && x>=button.x && x<button.x+button.width &&
+            y>=button.y && y<button.y+button.height) {
+            button.performClick()
+            return
+        }
         for(action in listOf(MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP)) {
             val event=MotionEvent.obtain(time,time,action,x,y,0)
             event.source=InputDevice.SOURCE_TOUCHSCREEN
@@ -403,6 +347,10 @@ class BrowserActivity : Activity() {
         val key=event.keyCode
         if(key==KeyEvent.KEYCODE_BACK) {
             if(event.action==KeyEvent.ACTION_UP) onBackPressed()
+            return true
+        }
+        if(!donation && key==KeyEvent.KEYCODE_BOOKMARK) {
+            if(event.action==KeyEvent.ACTION_UP) settings(true)
             return true
         }
         if(key==KeyEvent.KEYCODE_MENU) {
@@ -447,6 +395,7 @@ class BrowserActivity : Activity() {
     }
     override fun onBackPressed() {
         when {
+            donation -> finish()
             video!=null -> exitVideo()
             tabs.size==1 -> finish()
             SystemClock.uptimeMillis()-backAt<700 -> closeTab()
@@ -459,7 +408,7 @@ class BrowserActivity : Activity() {
     override fun onPause() { stopMoving(); current.web.onPause(); super.onPause() }
     override fun onResume() { super.onResume(); current.web.onResume() }
     override fun onDestroy() {
-        if(tabs.isNotEmpty() && current.history.isNotEmpty()) lastHistory=current.history.toList()
+        if(!donation && tabs.isNotEmpty() && current.history.isNotEmpty()) lastHistory=current.history.toList()
         stopMoving()
         exitVideo()
         while(tabs.isNotEmpty()) dispose()

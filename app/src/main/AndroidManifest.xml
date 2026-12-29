@@ -17,5 +17,6 @@
  </intent-filter>
  </activity>
  <activity android:name=".stream.BrowserActivity" android:exported="false" android:process=":browser" android:configChanges="orientation|screenSize|keyboardHidden" />
+ <activity android:name=".stream.DonationActivity" android:exported="false" android:process=":donation" android:configChanges="orientation|screenSize|keyboardHidden" />
  </application>
 </manifest>

@@ -1,3 +1,3 @@
-- Dans WaxyStreamFree, utilisez Menu pour changer de mode et maintenez Menu pour ouvrir les réglages.
-- Le mode Curseur défile aux bords. Le mode TV intelligent (Bêta) sélectionne les éléments avec les flèches et OK.
-- Retrouvez le logo sur fond transparent et le bouton facultatif ☕ Don sur l’accueil.
+- Gérez vos sites HTTPS, choisissez votre site de démarrage ou reprenez la dernière page visitée.
+- Sélectionnez un mode global ou propre à chaque site. La touche Favoris et le bouton Mes sites ouvrent la liste rapide.
+- Retrouvez Don à côté de la version dans un navigateur dédié, indépendant de WaxyStreamFree.
