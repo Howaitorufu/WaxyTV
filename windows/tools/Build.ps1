@@ -4,7 +4,7 @@ $PSNativeCommandUseErrorActionPreference=$true
 Set-Location "$PSScriptRoot/../.."
 $Work=[IO.Path]::GetFullPath($Work)
 $null=New-Item -ItemType Directory -Force $Work
-$exe=Join-Path $Work WaxyTV.v0.5.21.exe
+$exe=Join-Path $Work WaxyTV.v0.5.23.exe
 if(Test-Path $exe){throw 'EXE déjà présent'}
 $restoreArgs=@()
 if($Cache){
@@ -26,5 +26,5 @@ Copy-Item "$Work/setup/WaxyTV.Setup.exe" $exe
 $sig=& "$PSScriptRoot/Sign.ps1" -File $exe
 $sha=(Get-FileHash $exe).Hash.ToLowerInvariant()
 $notes=Get-Content windows/RELEASE_NOTES.md | ForEach-Object {$_.Substring(2)}
-[ordered]@{versionName='0.5.21';platform='windows-x64';installerUrl='https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.21-windows/WaxyTV.v0.5.21.exe';size=(Get-Item $exe).Length;sha256=$sha;signature=$sig;releaseNotes=$notes} | ConvertTo-Json | Set-Content "$Work/latest-windows.json" -Encoding utf8NoBOM
+[ordered]@{versionName='0.5.23';platform='windows-x64';installerUrl='https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.23-windows/WaxyTV.v0.5.23.exe';size=(Get-Item $exe).Length;sha256=$sha;signature=$sig;releaseNotes=$notes} | ConvertTo-Json | Set-Content "$Work/latest-windows.json" -Encoding utf8NoBOM
 Get-FileHash $exe

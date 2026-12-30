@@ -36,10 +36,16 @@ class SurfaceButton:Button {
 }
 class Pill:SurfaceButton {
  public string Glyph="";
- public bool Active;
+ public bool Active,MenuRow;
  protected override void OnPaint(PaintEventArgs e){
   if(Width<6||Height<6)return;
   var g=e.Graphics;Composite(g);
+  if(MenuRow){
+   if(Active||Focused||Hot)Look.Box(g,1,1,Width-2,Height-2,9,Active?Color.FromArgb(5,63,76):Look.Panel,Focused?Look.Muted:null,1);
+   var color=Active?Look.Mint:Color.FromArgb(218,231,239);
+   Look.Text(g,Glyph,10,Height/2,19,false,color,28,true,"Segoe MDL2 Assets");
+   Look.Text(g,Text,49,Height/2,Math.Min(18,Height*.5f),false,Color.White,Width-52,false,Active?"Segoe UI Semibold":"Segoe UI");return;
+  }
   bool selected=Active||BackColor==Look.Mint;
   var fill=!Enabled?Look.Panel:Down?Color.Teal:selected?Look.Mint:Hot?Color.FromArgb(22,75,93):Color.FromArgb(15,38,58);
   var ink=!Enabled?Look.Muted:selected&&!Down?Look.Ink:Color.White;

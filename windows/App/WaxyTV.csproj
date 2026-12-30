@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 <PropertyGroup><ApplicationManifest>app.manifest</ApplicationManifest><OutputType>WinExe</OutputType></PropertyGroup>
 <ItemGroup>
+<EmbeddedResource Include="../../app/src/main/assets/nav.js" LogicalName="nav.js"/>
+<EmbeddedResource Include="avatars.png" LogicalName="avatars.png"/>
 <EmbeddedResource Include="mark.png" LogicalName="home_mark.png"/>
 <EmbeddedResource Include="../../app/src/main/res/drawable-nodpi/home_*.png" Exclude="../../app/src/main/res/drawable-nodpi/home_mark.png" LogicalName="%(Filename)%(Extension)"/>
 <PackageReference Include="LibVLCSharp.WinForms" Version="3.10.2"/>

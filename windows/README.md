@@ -1,5 +1,11 @@
 # WaxyTV Windows x64
 
+## Version 0.5.23 Windows x64
+
+[Télécharger WaxyTV 0.5.23 pour Windows](https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.23-windows/WaxyTV.v0.5.23.exe)
+
+Grilles virtualisées, affiches à la demande et cache du catalogue protégé par DPAPI. Actualisation manuelle ou après six heures. Direct par catégorie, épisodes précédent et suivant (Page précédente et Page suivante), avatars, espace Don séparé et préférences de navigation. Test autonome des médias avec Test.py <dossier> --media.
+
 ## Version locale 0.5.21
 
 Les cartes Mon IPTV et WaxyStreamFree sont cliquables sur toute leur surface. Dans Mon IPTV, Accueil réunit les rubriques disponibles pour le profil. La barre de progression utilise les durées mesurées pendant les lectures. Le lecteur et le navigateur emploient des sélecteurs sombres. F6 permet de consulter et copier l’adresse du site.
@@ -12,7 +18,7 @@ Dans Mon IPTV, créez un profil Xtream, M3U distant ou fichier M3U local (liens 
 
 Dans WaxyStreamFree, ajoutez chaque origine HTTPS dans Mes sites. F6 ou le bord inférieur révèle les commandes. Ctrl+W ferme un onglet secondaire, Précédent parcourt son historique. Les demandes de fenêtres sans geste utilisateur sont bloquées. Les redirections vers une autre origine nécessitent son ajout. Ne configurez que des sites fiables.
 
-## Version publiée
+## Ancienne version
 
 [Télécharger 0.5.19](https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.19-windows/WaxyTV.v0.5.19.exe) · [Manifeste](https://howaitorufu.github.io/WaxyTV/latest-windows.json)
 

@@ -28,6 +28,7 @@ class Sites:Scene {
   foreach(var t in new[]{name,address}){t.GotFocus+=(_,_)=>Invalidate();t.LostFocus+=(_,_)=>Invalidate();}
   Place(name,165,487,522,50);Place(address,165,643,522,50);
   submit=ActionTile("Tester et enregistrer",()=>_=Submit(),142,765,568,84,"",true);
+  ActionTile("Réglages",()=>{Preferences.Open(this,p,save);RefreshRows();},1130,68,295,76);
   RefreshRows();
  }
  void Edit(Site? site){
@@ -42,15 +43,20 @@ class Sites:Scene {
   int i=0;
   foreach(var site in profile.Sites.Skip(page*3).Take(3)){
    int y=412+189*i++;
-   var card=ActionTile(site.Name,()=>{profile.Site=site.Url;save();use(site.Url);},810,y-112,760,175);
+   var card=ActionTile(site.Name,()=>{profile.Site=site.Url;save();use(site.Url);},810,y-112,760,113);
    card.Tag=site;card.CheckedSite=site.Url==profile.Site;rows.Add(card);
    if(profile.Icons.TryGetValue(site.Url,out var bytes)){
     using var stream=new MemoryStream(bytes);using var icon=new Bitmap(stream);
     card.Image=new Bitmap(icon);card.Disposed+=(_,_)=>card.Image.Dispose();
    }
+   Add(profile.Startup==site.Url?"★ Site de démarrage":"☆ Définir au démarrage",()=>{profile.Startup=site.Url;save();RefreshRows();},813,y+5,425);
+   Add("Navigation",()=>Preferences.Open(this,profile,save,site),1250,y+5,310);
    Add("Modifier",()=>Edit(site),1580,y-95,238);
    Add("Supprimer",()=>{
-    if(!Program.Test&&MessageBox.Show("Supprimer ce site ?","WaxyStreamFree",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+    if(!Program.Test&&Night.Show("Supprimer ce site ?","WaxyStreamFree",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+    if(profile.Startup==site.Url)profile.Startup="";
+    if(profile.Site==site.Url)profile.LastPage="";
+    profile.Navigation.Remove(site.Url);
     profile.Sites.Remove(site);profile.Icons.Remove(site.Url);
     if(profile.Site==site.Url)profile.Site=profile.Sites.FirstOrDefault()?.Url??"";
     save();Edit(null);
@@ -74,6 +80,12 @@ class Sites:Scene {
    if(IsDisposed||editing!=original)return;
    var site=new Site(title,link);
    if(original==null)profile.Sites.Add(site);else profile.Sites[profile.Sites.IndexOf(original)]=site;
+   if(profile.Sites.Count==1&&original==null||profile.Startup==original?.Url)profile.Startup=link;
+   if(original!=null&&original.Url!=link){
+    if(profile.Navigation.Remove(original.Url,out var mode))profile.Navigation[link]=mode;
+    profile.Icons.Remove(original.Url);
+    if(profile.Site==original.Url)profile.LastPage="";
+   }
    if(profile.Site==""||profile.Site==original?.Url)profile.Site=link;
    save();page=profile.Sites.IndexOf(site)/3;Edit(null);message="Site enregistré.";
    if(profile.Site==link)use(link);
@@ -93,7 +105,7 @@ class Sites:Scene {
   Field("Nom du site",464,name);
   Field("Adresse HTTPS",620,address);
   Look.Text(g,message,143,884,25,false,Look.Mint,560);
-  Look.Text(g,"Sites enregistrés",809,224,37,true);
+  Look.Text(g,profile.Startup==""?"Choisissez un site de démarrage":"Sites enregistrés",809,224,37,true);
   Look.Text(g,profile.Sites.Count+" site"+(profile.Sites.Count==1?"":"s"),1590,224,27,false,Look.Muted,226,true);
   if(profile.Sites.Count==0){
    Look.Box(g,810,300,1009,540,30,Look.Panel,Look.Edge);

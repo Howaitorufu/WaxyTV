@@ -1,16 +1,16 @@
 {
-  "versionName": "0.5.21",
+  "versionName": "0.5.23",
   "platform": "windows-x64",
-  "installerUrl": "https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.21-windows/WaxyTV.v0.5.21.exe",
-  "size": 160186180,
-  "sha256": "e7da34f8172a8183d98be1079ee9f6396b39253076148ba9d5e7ff91fb649574",
-  "signature": "aH82iCUtFuHWF9y1/HOIkeYv8BMkjsLXBzZhWURspmcaFVIPtab3GYi6B/gOZpahbsucPUgxRPaYUVrl6Eh4pw==",
+  "installerUrl": "https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.23-windows/WaxyTV.v0.5.23.exe",
+  "size": 162843972,
+  "sha256": "f851695f8b62926e468a4ac3e3d24cbd8c19215c2a913136f6648948b25f4908",
+  "signature": "onnVSuDhTJ9Kuq+Sga//8No69AZvHwt4SjntYc6qSuMTU4GfX4Q3yODQn7ImHhqt85UXvRQskCw+jMcdWKWV4Q==",
   "releaseNotes": [
-    "Rendu des angles arrondis sur le fond réel de la page, avec des contours de sélection plus fins.",
-    "Logo et icône Windows transparents en dix tailles.",
-    "Accueil simplifié avec deux cartes entièrement cliquables.",
-    "Barre flottante WaxyStreamFree animée, identité du site et sélecteur sombre pour les onglets.",
-    "Nouvel accueil IPTV par profil avec recherche, rubriques, visuels disponibles et progression mesurée.",
-    "Commandes harmonisées pour les profils, les sites, les réglages et le lecteur."
+    "Accueil cinéma avec bannières en fondu, reprise et rangées illustrées.",
+    "Affiches agrandies, recherche indexée et menu de navigation fixe.",
+    "Profils avec avatars, identifiants masqués et actions compactes.",
+    "Lecture des films et du Direct TS avec priorité IPv4 et gestion des redirections.",
+    "Cache du guide et des playlists avec actualisation EPG dédiée.",
+    "Commandes WaxyStreamFree stabilisées au survol."
   ]
 }

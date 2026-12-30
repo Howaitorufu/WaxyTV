@@ -112,7 +112,7 @@ class Tile:SurfaceButton {
   MouseLeave+=(_,_)=>{hover=false;animator.Start();};
   GotFocus+=(_,_)=>animator.Start();LostFocus+=(_,_)=>animator.Start();
   animator.Tick+=(_,_)=>{
-   level=Math.Clamp(level+((Focused||hover) ? .17f : -.17f),0,1);Invalidate();
+   level=Math.Clamp(level+((Focused&&ShowFocusCues||hover) ? .17f : -.17f),0,1);Invalidate();
    if(Parent is Landing)Parent.Invalidate(Rectangle.Inflate(Bounds,28,28));
    if(level==0||level==1)animator.Stop();
   };
@@ -148,9 +148,9 @@ class Tile:SurfaceButton {
   }
   if(Tag is Site site){
    Look.Box(g,2,2,w-4,h-4,24,Down?Color.FromArgb(8,78,87):level>0?Color.Teal:Look.Panel,CheckedSite||level>0?mint:Look.Edge);
-   if(Image!=null)g.DrawImage(Image,30,58,60,60);else Look.Text(g,"◎",32,87,46,true,mint);
-   Look.Text(g,site.Name,110,56,33,true,null,420);
-   Look.Text(g,site.Url,110,115,25,false,Color.White,620);
+   if(Image!=null)g.DrawImage(Image,30,26,60,60);else Look.Text(g,"◎",32,56,46,true,mint);
+   Look.Text(g,site.Name,110,36,33,true,null,420);
+   Look.Text(g,new Uri(site.Url).Host,110,81,25,false,Color.White,620);
    if(CheckedSite)Look.Text(g,"● Site actif",540,55,26,true,mint);
    return;
   }
@@ -166,9 +166,10 @@ class Tile:SurfaceButton {
  }
 }
 class Landing:Scene {
- public Landing(Action iptv,Action browser,Action update,Action toggle,Action quit){
+ public Landing(Action iptv,Action browser,Action update,Action toggle,Action quit,Action donate){
   var left=ActionTile("Mon IPTV",iptv,98,275,850,494,"tv");
   ActionTile("WaxyStreamFree",browser,972,275,850,494,"free");
+  ActionTile("☕ Don",donate,1474,80,164,54);
   ActionTile("Mettre à jour",update,98,807,850,104,"\uE896");
   ActionTile("Quitter le plein écran",toggle,1380,961,442,76).Name="F11";
   ActionTile("Quitter",quit,972,807,850,104,"\uE7E8");

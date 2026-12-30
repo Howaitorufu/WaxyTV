@@ -48,6 +48,7 @@ partial class Home:IMessageFilter {
   BeginDrag(Cursor.Position,x,y);return true;
  }
  public void ToggleScreen(){
+  if(ExpandPreview())return;
   if(dragging)EndDrag();
   var screen=Screen.FromControl(this);
   if(!fullscreen)store.Window=Bounds;

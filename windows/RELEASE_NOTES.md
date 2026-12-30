@@ -1,6 +1,6 @@
-- Rendu des angles arrondis sur le fond réel de la page, avec des contours de sélection plus fins.
-- Logo et icône Windows transparents en dix tailles.
-- Accueil simplifié avec deux cartes entièrement cliquables.
-- Barre flottante WaxyStreamFree animée, identité du site et sélecteur sombre pour les onglets.
-- Nouvel accueil IPTV par profil avec recherche, rubriques, visuels disponibles et progression mesurée.
-- Commandes harmonisées pour les profils, les sites, les réglages et le lecteur.
+- Accueil cinéma avec bannières en fondu, reprise et rangées illustrées.
+- Affiches agrandies, recherche indexée et menu de navigation fixe.
+- Profils avec avatars, identifiants masqués et actions compactes.
+- Lecture des films et du Direct TS avec priorité IPv4 et gestion des redirections.
+- Cache du guide et des playlists avec actualisation EPG dédiée.
+- Commandes WaxyStreamFree stabilisées au survol.
