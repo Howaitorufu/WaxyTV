@@ -41,12 +41,27 @@ open class BrowserActivity : Activity() {
         notice(if(enabled) "Mode TV intelligent (Bêta)" else "Mode Curseur")
     }
     private fun syncMode(web:WebView) {
-        web.evaluateJavascript(if(smart) navigation+"\nwindow.__waxyLab(0)"
+        web.evaluateJavascript(if(smart && video==null && web===current.web) navigation+"\nwindow.__waxyLab(0)"
             else "window.__waxyLab && window.__waxyLab(-1)",null)
     }
-    private fun select(key:Int) {
+    private var movingWeb:WebView?=null
+    private fun select(key:Int, event:KeyEvent?=null) {
         val web=current.web
-        web.evaluateJavascript("window.__waxyLab && window.__waxyLab($key)") { value ->
+        if(event!=null && event.repeatCount>0 && movingWeb===web) return
+        val start=event?.eventTime ?: SystemClock.uptimeMillis()
+        val trace=event!=null && android.util.Log.isLoggable("WaxyNav",android.util.Log.DEBUG)
+        val js="window.__waxyLab && window.__waxyLab($key)"
+        if(event!=null) movingWeb=web
+        web.evaluateJavascript(if(trace) "(function(){var t=performance.now();$js;return performance.now()-t})()" else js) { value ->
+            if(key!=1 && movingWeb===web) movingWeb=null
+            if(trace) {
+                val callback=SystemClock.uptimeMillis()-start
+                web.postVisualStateCallback(start,object:WebView.VisualStateCallback(){
+                    override fun onComplete(requestId:Long) {
+                        android.util.Log.d("WaxyNav","js=$value callback=$callback drawable=${SystemClock.uptimeMillis()-start} ms")
+                    }
+                })
+            }
             if(key!=1 || !smart || tabs.lastOrNull()?.web!==web || video!=null || !hasWindowFocus()) return@evaluateJavascript
             val point=runCatching { org.json.JSONArray(value) }.getOrNull() ?: return@evaluateJavascript
             val x=point.optDouble(0)
@@ -96,8 +111,8 @@ open class BrowserActivity : Activity() {
         pointer.visibility=View.GONE
         root.post { pointer.x=root.width/2f; pointer.y=root.height/2f }
         open()
-        shortcut=TextView(this).apply {
-            text=if(donation) "↗  Navigateur" else "▦  Mes sites"
+        if(donation) shortcut=TextView(this).apply {
+            text="↗  Navigateur"
             setTextColor(Color.rgb(59,251,232))
             textSize=14f
             gravity=Gravity.CENTER
@@ -106,7 +121,7 @@ open class BrowserActivity : Activity() {
                 cornerRadius=dp(22).toFloat()
                 setColor(Color.rgb(7,29,49))
             }
-            setOnClickListener { if(donation) confirmExternal(DON_URL) else settings(true) }
+            setOnClickListener { confirmExternal(DON_URL) }
             root.addView(this,FrameLayout.LayoutParams(-2,dp(44),Gravity.BOTTOM or Gravity.END).apply {
                 setMargins(dp(10),dp(10),dp(10),dp(10))
             })
@@ -212,6 +227,7 @@ open class BrowserActivity : Activity() {
                     stopMoving()
                     shortcut?.visibility=View.GONE
                     video=view
+                    if(smart) syncMode(current.web)
                     callback=cb
                     root.addView(view,-1,-1)
                     pointer.visibility=View.GONE
@@ -235,6 +251,7 @@ open class BrowserActivity : Activity() {
         val view=video ?: return
         shortcut?.visibility=View.VISIBLE
         video=null
+        if(smart && tabs.isNotEmpty()) syncMode(current.web)
         root.removeView(view)
         pointer.visibility=View.GONE
         val cb=callback
@@ -245,6 +262,7 @@ open class BrowserActivity : Activity() {
         tabs.lastOrNull()?.web?.apply { onPause(); visibility=View.GONE }
         val tab=Tab()
         tabs.add(tab)
+        if(smart && tabs.size>1) syncMode(tabs[tabs.lastIndex-1].web)
         root.addView(tab.web,0,FrameLayout.LayoutParams(-1,-1))
         tab.web.requestFocus()
         backAt=-1000
@@ -259,6 +277,7 @@ open class BrowserActivity : Activity() {
         exitVideo()
         dispose()
         current.web.apply { visibility=View.VISIBLE; onResume(); requestFocus() }
+        if(smart) syncMode(current.web)
         backAt=-1000
         if(current.failed!=null) errorScreen(current)
     }
@@ -367,7 +386,7 @@ open class BrowserActivity : Activity() {
         if(video!=null || current.web.onCheckIsTextEditor()) return super.dispatchKeyEvent(event)
         if(key in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) {
             if(smart) {
-                if(event.action==KeyEvent.ACTION_DOWN) select(key)
+                if(event.action==KeyEvent.ACTION_DOWN) select(key,event)
                 return true
             }
             if(event.action==KeyEvent.ACTION_DOWN && direction!=key) {

@@ -1,12 +1,12 @@
-# WaxyTV v0.5.22 · Source de référence
+# WaxyTV v0.5.23 · Source de référence
 
 [Windows 10 et 11 x64](windows/README.md) · [Installateur Windows](https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.18-windows/WaxyTV.v0.5.18.exe)
 
 ## Android
 
-- Gérez vos sites HTTPS, choisissez votre site de démarrage ou reprenez la dernière page visitée.
-- Sélectionnez un mode global ou propre à chaque site. La touche Favoris et le bouton Mes sites ouvrent la liste rapide.
-- Retrouvez Don à côté de la version dans un navigateur dédié, indépendant de WaxyStreamFree.
+- Naviguez avec les flèches en mode TV intelligent (Bêta) grâce à un index des éléments proches de l’écran.
+- Retrouvez Mes sites dans les réglages WaxyStreamFree ou avec la touche Favoris. Le bouton flottant disparaît.
+- Le mode Curseur reste le mode par défaut.
 
 - Dans WaxyStreamFree, utilisez Menu pour changer de mode et maintenez Menu pour ouvrir les réglages.
 - Le mode Curseur défile aux bords. Le mode TV intelligent (Bêta) sélectionne les éléments avec les flèches et OK.
