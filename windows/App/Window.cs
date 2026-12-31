@@ -73,7 +73,7 @@ partial class Home:IMessageFilter {
  void Manage(){
   if(!Unlock())return;
   Clear();body.Padding=Padding.Empty;
-  body.Controls.Add(new Sites(P,store.Save,url=>_=Browser(true),Start));
+  body.Controls.Add(new Sites(P,store.Save,url=>_=Browser(true,url),Start));
  }
  internal void Preview()=>Animate(2700,false);
  void Animate(int duration,bool exit){

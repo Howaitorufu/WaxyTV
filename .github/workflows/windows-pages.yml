@@ -36,6 +36,20 @@ jobs:
           test "$(stat -c%s setup.exe)" = "$(jq -r .size "$m")"
           test "$(sha256sum setup.exe | cut -d' ' -f1)" = "$(jq -r .sha256 "$m")"
           node -e "const fs=require('fs'), m=require('./pages/latest-windows.json');if(!require('crypto').verify('sha256',fs.readFileSync('setup.exe'),{key:fs.readFileSync('windows/App/release.pem'),dsaEncoding:'ieee-p1363'},Buffer.from(m.signature,'base64')))process.exit(1)"
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: catalog
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            waxystreamfree-sites.json
+          sparse-checkout-cone-mode: false
+      - name: Conserver les suggestions publiques
+        shell: pwsh
+        run: |
+          ./catalog/tools/Suggestions.ps1 Check
+          Copy-Item catalog/waxystreamfree-sites.json pages/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: pages

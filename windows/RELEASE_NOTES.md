@@ -1,6 +1,3 @@
-- Accueil cinéma avec bannières en fondu, reprise et rangées illustrées.
-- Affiches agrandies, recherche indexée et menu de navigation fixe.
-- Profils avec avatars, identifiants masqués et actions compactes.
-- Lecture des films et du Direct TS avec priorité IPv4 et gestion des redirections.
-- Cache du guide et des playlists avec actualisation EPG dédiée.
-- Commandes WaxyStreamFree stabilisées au survol.
+- Consultez les sites suggérés dans la gestion des sites de WaxyStreamFree.
+- Ouvrez une suggestion ou ajoutez-la à vos sites sans changer votre démarrage.
+- Retrouvez la dernière liste valide même hors connexion.

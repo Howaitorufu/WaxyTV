@@ -1,5 +1,11 @@
 # WaxyTV Windows x64
 
+## Version locale 0.5.25
+
+Dans WaxyStreamFree, ouvrez la gestion des sites puis Sites suggérés. Sélectionnez une ligne pour voir son adresse et sa description. L’ajout laisse le démarrage inchangé.
+
+[Administrer les suggestions](../SUGGESTIONS.md)
+
 ## Version 0.5.23 Windows x64
 
 [Télécharger WaxyTV 0.5.23 pour Windows](https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.23-windows/WaxyTV.v0.5.23.exe)

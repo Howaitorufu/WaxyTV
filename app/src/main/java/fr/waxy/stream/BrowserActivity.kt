@@ -133,6 +133,7 @@ open class BrowserActivity : Activity() {
             current.web.loadUrl(DON_URL)
             return
         }
+        SuggestionFeed.start(this)
         val start=store.data.launch()
         smart=store.data.global
         if(intent.getBooleanExtra("settings",false) || start==null) settings()

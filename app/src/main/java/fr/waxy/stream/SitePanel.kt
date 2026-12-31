@@ -1,5 +1,7 @@
 package fr.waxy.stream
 
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.collect
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.Dialog
@@ -15,6 +17,7 @@ internal class SitePanel(
     private val visits:List<String>, private val open:(Bookmark,String)->Unit,
     private val modeChanged:()->Unit, private val closed:()->Unit
 ) {
+    private var observer:Job?=null
     private val data get()=store.data
     private val dialog=Dialog(ctx,android.R.style.Theme_Material_NoActionBar)
     private val night=Color.rgb(3,13,31)
@@ -77,11 +80,12 @@ internal class SitePanel(
         return "◈  ${item.name}$star$now"
     }
     fun show(quick:Boolean) {
-        dialog.setOnDismissListener { closed() }
+        dialog.setOnDismissListener { observer?.cancel(); closed() }
         display(quick)
         dialog.show()
     }
     private fun display(quick:Boolean,focus:String?=null) {
+        observer?.cancel()
         val layout=column()
         layout.setBackgroundColor(night)
         layout.setPadding(dp(12),dp(6),dp(12),dp(8))
@@ -122,7 +126,7 @@ internal class SitePanel(
             val tools=sites.row()
             initial=tools.action("＋  Ajouter un site") { editor(null) }
             if(current!=null) tools.action("Accès rapide") { display(true) }
-            if(data.sites.isEmpty()) sites.label("Ajoutez votre premier site HTTPS. Aucun site n’est fourni.")
+            if(data.sites.isEmpty()) sites.label("Ajoutez votre premier site HTTPS.")
             else if(data.home==null) sites.label("Choisissez explicitement un site de démarrage avec ★.",color=aqua)
             for(item in data.sites) {
                 val card=sites.columnCard()
@@ -145,6 +149,7 @@ internal class SitePanel(
                         }.show()
                 }
             }
+            suggestions(left.section("Sites suggérés"))
             val nav=right.section("✥  Navigation")
             nav.label("Mode global · Menu pour basculer pendant la navigation.")
             val modes=nav.row()
@@ -194,6 +199,41 @@ internal class SitePanel(
         it.background=shape(Color.rgb(5,20,38))
         it.setPadding(dp(3),dp(3),dp(3),dp(3))
         attach(it)
+    }
+
+    private fun suggestions(section:LinearLayout) {
+        val refresh=section.action("Actualiser les suggestions") { SuggestionFeed.manual(ctx) }
+        val status=section.label("")
+        val list=section.columnCard()
+        var previous:List<Suggestion>?=null
+        observer=CoroutineScope(Dispatchers.Main).launch {
+            SuggestionFeed.state.collect { state ->
+                status.text=state.status
+                refresh.isClickable=state.status!="Actualisation…"
+                if(previous==state.sites)return@collect
+                previous=state.sites
+                val focused=list.findFocus()?.tag
+                list.removeAllViews()
+                for(site in state.sites){
+                    val card=list.columnCard()
+                    val item=Bookmark(site.name,site.url)
+                    card.label(site.name,18f,Color.WHITE)
+                    card.label(listOfNotNull(site.category,item.host).joinToString(" · "))
+                    site.description?.let { card.label(it) }
+                    val row=card.row()
+                    val existing=data.sites.find { siteKey(it.url)==siteKey(site.url) }
+                    row.action("Ouvrir") { go(existing ?: item) }.tag="open-"+site.id
+                    if(existing==null)row.action("Ajouter à mes sites") {
+                        if(data.sites.none { siteKey(it.url)==siteKey(site.url) }){
+                            store.save(data.put(item))
+                            display(false,item.id)
+                        }
+                    }.tag="add-"+site.id
+                    else card.label("Déjà dans Mes sites",color=aqua)
+                }
+                if(focused!=null)(list.findViewWithTag<View>(focused) ?: refresh).requestFocus()
+            }
+        }
     }
 
     private fun editor(old:Bookmark?) {
@@ -247,6 +287,9 @@ internal class SitePanel(
             val title=name.text.toString().trim()
             if(title.isEmpty()) { name.error="Saisissez un nom"; name.requestFocus(); return@action }
             if(!validSite(address)) { url.error="Adresse HTTPS invalide"; url.requestFocus(); return@action }
+            if(data.sites.any { it.id!=old?.id && siteKey(it.url)==siteKey(address) }){
+                url.error="Adresse déjà enregistrée";url.requestFocus();return@action
+            }
             if(probe!=null) return@action
             val check=WebView(ctx)
             probe=check

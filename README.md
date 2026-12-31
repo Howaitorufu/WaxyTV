@@ -1,8 +1,14 @@
-# WaxyTV v0.5.24 · Source de référence
+# WaxyTV v0.5.25 · Source de référence
 
 [Windows 10 et 11 x64](windows/README.md) · [Installateur Windows](https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.18-windows/WaxyTV.v0.5.18.exe)
 
 ## Android
+
+- Consultez les sites suggérés dans la gestion des sites de WaxyStreamFree.
+- Ouvrez une suggestion ou ajoutez-la à vos sites sans changer votre démarrage.
+- Retrouvez la dernière liste valide même hors connexion.
+
+[Administrer les suggestions](SUGGESTIONS.md)
 
 - Mon IPTV affiche des bandes noires opaques autour du film en mode Ajuster.
 - WaxyStreamFree réduit les calculs lors des déplacements Haut et Bas en mode TV intelligent (Bêta).

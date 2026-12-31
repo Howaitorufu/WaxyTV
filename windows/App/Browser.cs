@@ -11,12 +11,13 @@ partial class Home {
    default:return false;
   }
  }
- internal async Task Browser(bool unlocked=false){
-  var initial=unlocked?P.Site:P.RestorePage&&Sites.Valid(P.LastPage)&&P.Sites.Any(x=>Sites.Valid(x.Url)&&new Uri(x.Url).Authority==new Uri(P.LastPage).Authority)?P.LastPage:P.Startup??P.Site;
+ internal async Task Browser(bool unlocked=false,string? requested=null){
+  var initial=unlocked?(requested??P.Site):P.RestorePage&&Sites.Valid(P.LastPage)&&P.Sites.Any(x=>Sites.Valid(x.Url)&&new Uri(x.Url).Authority==new Uri(P.LastPage).Authority)?P.LastPage:P.Startup??P.Site;
   if(!Sites.Valid(initial)){Manage();return;}
   if(!unlocked&&!Unlock())return;
   Clear();body.Padding=Padding.Empty;
   var profile=P;
+  var temporary=requested!=null&&!profile.Sites.Any(s=>s.Url==requested)?new Uri(requested):null;
   var tabs=new List<WebView2>();
   var history=new List<WebView2>();
   // Keep the WebView2 backdrop layered, leaving the interactive children on a regular HWND.
@@ -92,7 +93,7 @@ partial class Home {
   }
   void SelectTab(WebView2 w){
    foreach(var tab in tabs)tab.Visible=tab==w;
-   history.Remove(w);history.Add(w);if(w.Source is Uri u&&Allowed(u.AbsoluteUri)){profile.LastPage=u.AbsoluteUri;store.Save();}w.Focus();RefreshBar();reveal?.Invoke();
+   history.Remove(w);history.Add(w);if(temporary==null&&w.Source is Uri u&&Saved(u.AbsoluteUri)){profile.LastPage=u.AbsoluteUri;store.Save();}w.Focus();RefreshBar();reveal?.Invoke();
   }
   selector.SelectionChangeCommitted+=(_,_)=>{if(selector.SelectedIndex>=0)SelectTab(tabs[selector.SelectedIndex]);};
   closeTab=()=>{
@@ -116,7 +117,8 @@ partial class Home {
    menu.Closed+=(_,_)=>{quick=null;BeginInvoke(menu.Dispose);};menu.Show(bar,new Point(bar.Width/2,0),ToolStripDropDownDirection.AboveRight);
   },110);
   row.Controls.Add(selector);Add("×",()=>closeTab?.Invoke(),45);
-  bool Allowed(string url)=>Sites.Valid(url)&&profile.Sites.Any(s=>Sites.Valid(s.Url)&&Uri.Compare(new Uri(s.Url),new Uri(url),UriComponents.SchemeAndServer,UriFormat.SafeUnescaped,StringComparison.OrdinalIgnoreCase)==0);
+  bool Allowed(string url)=>Sites.Valid(url)&&(temporary?.Authority==new Uri(url).Authority||Saved(url));
+  bool Saved(string url)=>Sites.Valid(url)&&profile.Sites.Any(s=>Sites.Valid(s.Url)&&Uri.Compare(new Uri(s.Url),new Uri(url),UriComponents.SchemeAndServer,UriFormat.SafeUnescaped,StringComparison.OrdinalIgnoreCase)==0);
   string Key(WebView2 w)=>profile.Sites.FirstOrDefault(x=>x.Url==(string?)w.Tag)?.Url??profile.Sites.FirstOrDefault(x=>Sites.Valid(x.Url)&&new Uri(x.Url).Authority==w.Source?.Authority)?.Url??"";
   bool Smart(WebView2 w)=>profile.Navigation.GetValueOrDefault(Key(w)) switch{"keyboard"=>true,"mouse"=>false,_=>profile.Keyboard};
   async Task Apply(WebView2 w){
@@ -158,7 +160,7 @@ partial class Home {
     core.DownloadStarting+=(_,e)=>e.Cancel=true;
     core.LaunchingExternalUriScheme+=(_,e)=>e.Cancel=true;
     core.DocumentTitleChanged+=(_,_)=>RefreshBar();
-    core.SourceChanged+=(_,_)=>{if(!bar.IsDisposed){RefreshBar();if(w==Web&&Allowed(core.Source)){profile.LastPage=core.Source;store.Save();}}};
+    core.SourceChanged+=(_,_)=>{if(!bar.IsDisposed){RefreshBar();if(w==Web&&temporary==null&&Saved(core.Source)){profile.LastPage=core.Source;store.Save();}}};
     core.FaviconChanged+=async(_,_)=>{
      try{
       using var stream=await core.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png);

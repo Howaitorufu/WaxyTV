@@ -24,15 +24,15 @@ static class Installer {
  [STAThread] static int Main(string[] args){
   ApplicationConfiguration.Initialize();
   bool test=args.SequenceEqual(new[]{"--test"});
-  string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs",test?"WaxyTV-Test-523":"WaxyTV");
+  string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs",test?"WaxyTV-Test-525":"WaxyTV");
   string stage=Path.Combine(root,Guid.NewGuid().ToString("N"));
   try{
-   if(!test && Prompt("Installer WaxyTV 0.5.23 pour ce compte Windows ?\n"+root,"WaxyTV",MessageBoxButtons.OKCancel)!=DialogResult.OK)return 1;
+   if(!test && Prompt("Installer WaxyTV 0.5.25 pour ce compte Windows ?\n"+root,"WaxyTV",MessageBoxButtons.OKCancel)!=DialogResult.OK)return 1;
    Directory.CreateDirectory(stage);
    using(var zip=new ZipArchive(Assembly.GetExecutingAssembly().GetManifestResourceStream("app.zip")!))
     zip.ExtractToDirectory(stage);
    string exe=Path.Combine(stage,"WaxyTV.exe");
-   if(FileVersionInfo.GetVersionInfo(exe).FileVersion!="0.5.23.0")throw new InvalidDataException();
+   if(FileVersionInfo.GetVersionInfo(exe).FileVersion!="0.5.25.0")throw new InvalidDataException();
 
    if(!test&&!Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),"Microsoft","EdgeWebView","Application"))){
     using var web=Process.Start(Path.Combine(stage,"WebView2.exe"),"/silent /install")!;
@@ -49,7 +49,7 @@ static class Installer {
     return 0;
    }
    using var reg=Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\WaxyTV");
-   reg.SetValue("DisplayName","WaxyTV");reg.SetValue("DisplayVersion","0.5.23");
+   reg.SetValue("DisplayName","WaxyTV");reg.SetValue("DisplayVersion","0.5.25");
    reg.SetValue("DisplayIcon",exe);
    reg.SetValue("UninstallString","\""+exe+"\" --uninstall");
    using(var running=new Mutex(false,"WaxyTV.Windows")){

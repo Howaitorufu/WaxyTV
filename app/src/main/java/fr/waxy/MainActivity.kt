@@ -16,6 +16,7 @@ class MainActivity:ComponentActivity(){
  private val vm by viewModels<Model>()
  override fun onCreate(savedInstanceState:Bundle?){
   super.onCreate(savedInstanceState)
+  fr.waxy.stream.SuggestionFeed.start(this)
   val local=getSharedPreferences("diagnostic",MODE_PRIVATE)
   val last=local.getString("last",null)
   if(last==null)startUi() else {

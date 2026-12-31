@@ -49,6 +49,20 @@ jobs:
           # A Pages deployment replaces the entire site. Keep the published desktop channel.
           curl -fsSL --retry 3 https://howaitorufu.github.io/WaxyTV/latest-windows.json -o pages/latest-windows.json
           jq -e '.platform=="windows-x64" and (.installerUrl|endswith(".exe"))' pages/latest-windows.json
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: catalog
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            waxystreamfree-sites.json
+          sparse-checkout-cone-mode: false
+      - name: Conserver les suggestions publiques
+        shell: pwsh
+        run: |
+          ./catalog/tools/Suggestions.ps1 Check
+          Copy-Item catalog/waxystreamfree-sites.json pages/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: pages

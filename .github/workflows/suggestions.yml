@@ -1,0 +1,44 @@
+name: Pages · Sites suggérés
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [waxystreamfree-sites.json]
+permissions:
+  contents: read
+concurrency: waxytv-pages
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Conserver les deux manifestes publics octet pour octet
+        run: |
+          set -euo pipefail
+          mkdir pages
+          for name in latest.json latest-windows.json; do
+            curl -fsSL --retry 3 --max-time 30 "https://howaitorufu.github.io/WaxyTV/$name?check=$GITHUB_RUN_ID" -o "pages/$name"
+          done
+          jq -e '(.apkUrl|endswith(".apk")) and (.versionCode|type=="number")' pages/latest.json
+          jq -e '.platform=="windows-x64" and (.installerUrl|endswith(".exe"))' pages/latest-windows.json
+      - name: Valider les suggestions
+        shell: pwsh
+        run: |
+          ./tools/Suggestions.ps1 Check
+          Copy-Item waxystreamfree-sites.json pages/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: pages
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4

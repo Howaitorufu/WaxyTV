@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 static class Smoke {
  static readonly object gate=new();
- static readonly string Root=Path.Combine(Path.GetTempPath(),"WaxyTV-Test523");
+ static readonly string Root=Path.Combine(Path.GetTempPath(),"WaxyTV-Test525");
  public static void Log(string text){Directory.CreateDirectory(Root);lock(gate)File.AppendAllText(Path.Combine(Root,"result.txt"),text+Environment.NewLine);}
  static void Check(bool v,string label){if(!v)throw new Exception(label);Log(label);}
  public static async Task Local(Home home,Profile account){
@@ -141,6 +141,7 @@ static class Smoke {
    Click("Créer le profil");await Task.Delay(150);home.Settings();await Task.Delay(350);Capture("settings");
    Check(Find("Enregistrer").Enabled&&Store.Load().Profiles.Single().Source==playlist,"Settings and profile saved");
    Click("Accueil");Click("WaxyStreamFree");
+   await CheckSuggestions();
    Check(!Sites.Valid("http://example.org")&&!Sites.Valid("https://a:b@example.org"),"HTTPS validation");
    async Task Save(string title,string url){
     var panel=Children(home).OfType<Sites>().Single();
@@ -207,12 +208,12 @@ static class Smoke {
    s.Pin=Store.Hash("1234",RandomNumberGenerator.GetBytes(16));s.Save();
    var restored=Store.Load();
    Check(restored.Profiles[0].Mode=="Zoom"&&restored.Profiles[0].Favorites.Single().Id=="T"&&restored.Allows("1234")&&!restored.Allows("0000"),"DPAPI M3U PIN");
-   var r=new Release("0.5.24","","https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.24-windows/WaxyTV.v0.5.24.exe","",2000000,"",[],"windows-x64");
+   var r=new Release("0.5.26","","https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.26-windows/WaxyTV.v0.5.26.exe","",2000000,"",[],"windows-x64");
    Check(Updater.Valid(r)&&!Updater.Valid(r with{platform="android"})&&!Updater.Valid(r with{installerUrl=r.installerUrl+".apk"})&&!Updater.Valid(r with{versionName="0.5.17"}),"Windows-only update");
    var manifest=Path.Combine(Root,"latest-windows.json");
    if(File.Exists(manifest)){
     var m=JsonSerializer.Deserialize<Release>(File.ReadAllText(manifest))!;
-    string path=Path.Combine(Root,"WaxyTV.v0.5.23.exe");
+    string path=Path.Combine(Root,"WaxyTV.v0.5.25.exe");
     Check(Updater.Verify(m,path)&&!Updater.Verify(m with{signature=Convert.ToBase64String(new byte[64])},path)&&!Updater.Verify(m with{sha256="00"},path),"Setup signature + SHA + rejection");
    }
    using var server=new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback,0);
@@ -346,6 +347,11 @@ static class Smoke {
    Check(home.player!=null,"Embedded player");Log(player.Stats);
    player.Wake();await Task.Delay(200);Capture("player");
    Check(player.Rendered&&player.Position>0&&player.Audio>0,"LibVLC vidéo et audio");
+   var playingAt=player.Position;
+   await CheckSuggestions();
+   await Task.Delay(650);
+   Check(home.player==player&&player.Rendered&&player.Position>playingAt,"Actualisation pendant la lecture");
+   player.Wake();
    Click("Pause");await Task.Delay(450);var paused=player.Position;await Task.Delay(350);
    Check(Math.Abs(player.Position-paused)<100,"Pause");Click("Lecture");await Task.Delay(500);
    Click("+15 s");await Task.Delay(1400);Check(home.player==player&&player.Position>12000,"Seek +15");
@@ -379,5 +385,38 @@ static class Smoke {
    home.TestClosing=true;Click("Quitter");await Task.Delay(650);Capture("closing");await Task.Delay(1100);
   }catch(Exception e){Log(e.ToString());Environment.ExitCode=2;}
   finally{home.Close();}
+ }
+
+ sealed class FeedHandler:HttpMessageHandler {
+  internal string? Body;
+  internal bool Conditional;
+  protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken cancel){
+   Conditional=req.Headers.IfNoneMatch.ToString()=="\"test\"";
+   if(Body==null)throw new HttpRequestException();
+   var response=new HttpResponseMessage(Body==""?System.Net.HttpStatusCode.NotModified:System.Net.HttpStatusCode.OK);
+   response.Content=new StringContent(Body);
+   response.Headers.ETag=new("\"test\"");
+   return Task.FromResult(response);
+  }
+ }
+ static async Task CheckSuggestions(){
+  const string a="""{"id":"a","name":"A","url":"https://a.test","enabled":true,"order":2}""";
+  const string b="""{"id":"b","name":"B","url":"https://b.test","enabled":true,"order":1}""";
+  string Feed(string items)=>"{\"schemaVersion\":1,\"updatedAt\":\"2026-12-31T12:00:00Z\",\"sites\":["+items+"]}";
+  var handler=new FeedHandler{Body=Feed(a+","+b)};
+  using var client=new HttpClient(handler);
+  async Task Fetch()=>await Suggestions.Refresh(true,client);
+  await Fetch();
+  var first=Suggestions.Current.Sites.First();
+  var p=new Profile{Startup="https://home.test/"};
+  Check(first.Id=="b"&&Sites.AddSuggested(p,first)&&!Sites.AddSuggested(p,first),"Suggestions ordre et doublons");
+  handler.Body="";await Fetch();Check(handler.Conditional&&Suggestions.Current.Sites.Length==2,"Suggestions ETag 304");
+  foreach(var invalid in new string?[]{null,"{",Feed(a+","+a),Feed(a.Replace("https","http")),Feed(a.Replace("true","0"))}){
+   handler.Body=invalid;await Fetch();Check(Suggestions.Current.Sites.Length==2,"Suggestions cache et rejet");
+  }
+  handler.Body=Feed(a+","+b.Replace("true","false"));await Fetch();
+  Check(Suggestions.Current.Sites.Single().Id=="a","Suggestion désactivée");
+  handler.Body=Feed("");await Fetch();
+  Check(Suggestions.Current.Sites.Length==0&&p.Startup=="https://home.test/"&&p.Sites.Single().Url==first.Url,"Retrait sans perte");
  }
 }

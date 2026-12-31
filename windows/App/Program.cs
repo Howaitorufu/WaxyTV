@@ -26,7 +26,7 @@ static class Program {
     return 0;
    }
    if(args.SequenceEqual(new[]{"--verify-sites"})){
-    Store.Dir=Path.Combine(Path.GetTempPath(),"WaxyTV-Test523","Isolated");
+    Store.Dir=Path.Combine(Path.GetTempPath(),"WaxyTV-Test525","Isolated");
     var profile=Store.Load().Profiles[0];
     return profile.Sites.Count==2&&profile.Sites[1].Url==profile.Site?0:1;
    }
@@ -56,7 +56,7 @@ partial class Home:Form {
  internal void Configure(string source){P.Source=source;store.Save();}
  internal WebView2? Web=>body.Controls.OfType<WebView2>().FirstOrDefault(x=>x.Visible);
  public Home(Store data){
-  store=data;Text="WaxyTV 0.5.23";Size=new Size(1190,780);MinimumSize=new Size(860,560);
+  store=data;Text="WaxyTV 0.5.25";Size=new Size(1190,780);MinimumSize=new Size(860,560);
   InitializeWindow();StartPosition=FormStartPosition.Manual;FormBorderStyle=FormBorderStyle.None;
   foreach(var profile in store.Profiles){
    profile.Avatar??=Bunnies.Free(store);
@@ -70,7 +70,7 @@ partial class Home:Form {
   Font=new Font("Segoe UI",11);BackColor=Look.Ink;ForeColor=Color.White;
   Controls.Add(body);Controls.Add(nav);nav.SizeChanged+=(_,_)=>FitNav();KeyPreview=true;
   KeyDown+=(_,e)=>{if(!closing&&e.KeyCode==Keys.Escape){if(player!=null)EndPlayback();else Start();e.SuppressKeyPress=true;}};
-  Shown+=async(_,_)=>{Bounds=Screen.FromControl(this).Bounds;if(!Unlock()){Close();return;}if(!Program.Test&&data.Profiles.Any(x=>x.Source!=""))store.Save();Start();if(!Program.Test&&!store.Reduced)Animate(2700,false);if(!Program.Test)await Updater.Check(this,false);};
+  Shown+=async(_,_)=>{Bounds=Screen.FromControl(this).Bounds;if(!Unlock()){Close();return;}if(!Program.Test&&data.Profiles.Any(x=>x.Source!=""))store.Save();Start();if(!Program.Test&&!store.Reduced)Animate(2700,false);if(!Program.Test)Suggestions.Start();if(!Program.Test)await Updater.Check(this,false);};
   FormClosing+=(_,_)=>store.Save();
  }
  static Button Btn(string text,Action click,int width=174,int height=42){

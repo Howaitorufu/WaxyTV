@@ -3,7 +3,7 @@ using System.Net.Sockets;
 using System.Threading.Channels;
 
 static class Transport {
- public const string Agent="WaxyTV/0.5.23";
+ public const string Agent="WaxyTV/0.5.25";
  static readonly Channel<string> events=Channel.CreateBounded<string>(256);
  static Transport(){
   _=Task.Run(async()=>{

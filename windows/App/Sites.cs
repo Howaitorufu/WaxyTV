@@ -1,6 +1,6 @@
 record Site(string Name,string Url);
 
-class Sites:Scene {
+partial class Sites:Scene {
  readonly Profile profile;
  readonly Action save;
  readonly Action<string> use;
@@ -28,6 +28,7 @@ class Sites:Scene {
   foreach(var t in new[]{name,address}){t.GotFocus+=(_,_)=>Invalidate();t.LostFocus+=(_,_)=>Invalidate();}
   Place(name,165,487,522,50);Place(address,165,643,522,50);
   submit=ActionTile("Tester et enregistrer",()=>_=Submit(),142,765,568,84,"",true);
+  ActionTile("Sites suggérés",ShowSuggestions,373,188,380,72);
   ActionTile("Réglages",()=>{Preferences.Open(this,p,save);RefreshRows();},1130,68,295,76);
   RefreshRows();
  }
@@ -80,7 +81,7 @@ class Sites:Scene {
    if(IsDisposed||editing!=original)return;
    var site=new Site(title,link);
    if(original==null)profile.Sites.Add(site);else profile.Sites[profile.Sites.IndexOf(original)]=site;
-   if(profile.Sites.Count==1&&original==null||profile.Startup==original?.Url)profile.Startup=link;
+   if(profile.Sites.Count==1&&original==null||original!=null&&profile.Startup==original.Url)profile.Startup=link;
    if(original!=null&&original.Url!=link){
     if(profile.Navigation.Remove(original.Url,out var mode))profile.Navigation[link]=mode;
     profile.Icons.Remove(original.Url);

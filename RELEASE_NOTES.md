@@ -1,2 +1,3 @@
-- Mon IPTV affiche des bandes noires opaques autour du film en mode Ajuster.
-- WaxyStreamFree réduit les calculs lors des déplacements Haut et Bas en mode TV intelligent (Bêta).
+- Consultez les sites suggérés dans la gestion des sites de WaxyStreamFree.
+- Ouvrez une suggestion ou ajoutez-la à vos sites sans changer votre démarrage.
+- Retrouvez la dernière liste valide même hors connexion.

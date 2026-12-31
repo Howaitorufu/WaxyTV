@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 partial class Home {
  internal async Task CaptureCinema(){
   if(!Program.Test)throw new InvalidOperationException();
-  var target=Path.Combine(Path.GetTempPath(),"WaxyTV-Test523");
+  var target=Path.Combine(Path.GetTempPath(),"WaxyTV-Test525");
   Directory.CreateDirectory(target);
   try{
    var profile=P;
