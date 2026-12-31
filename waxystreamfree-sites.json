@@ -1,5 +1,13 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-31T16:30:00Z",
-  "sites": []
+  "updatedAt": "2026-12-31T17:38:12Z",
+  "sites": [
+    {
+      "id": "noxpulse",
+      "name": "NoxPulse",
+      "url": "https://noxpulse.site/",
+      "order": 10,
+      "enabled": true
+    }
+  ]
 }
