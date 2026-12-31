@@ -50,15 +50,16 @@ open class BrowserActivity : Activity() {
         if(event!=null && event.repeatCount>0 && movingWeb===web) return
         val start=event?.eventTime ?: SystemClock.uptimeMillis()
         val trace=event!=null && android.util.Log.isLoggable("WaxyNav",android.util.Log.DEBUG)
+        val received=SystemClock.uptimeMillis()-start
         val js="window.__waxyLab && window.__waxyLab($key)"
         if(event!=null) movingWeb=web
-        web.evaluateJavascript(if(trace) "(function(){var t=performance.now();$js;return performance.now()-t})()" else js) { value ->
+        web.evaluateJavascript(if(trace) "(function(){var t=performance.now(),m={};window.__waxyLab && window.__waxyLab($key,m); m.total=performance.now()-t;return m})()" else js) { value ->
             if(key!=1 && movingWeb===web) movingWeb=null
             if(trace) {
                 val callback=SystemClock.uptimeMillis()-start
                 web.postVisualStateCallback(start,object:WebView.VisualStateCallback(){
                     override fun onComplete(requestId:Long) {
-                        android.util.Log.d("WaxyNav","js=$value callback=$callback drawable=${SystemClock.uptimeMillis()-start} ms")
+                        android.util.Log.d("WaxyNav","dispatch=$received js=$value callback=$callback drawable=${SystemClock.uptimeMillis()-start} ms")
                     }
                 })
             }

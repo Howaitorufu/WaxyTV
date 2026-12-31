@@ -36,8 +36,10 @@ import kotlinx.coroutines.*
    (view.parent as? DialogWindowProvider)?.window?.let { window->
     // Keep SurfaceView's transparent hole intact. Never force PixelFormat.OPAQUE.
     window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK))
-    window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-    window.setDimAmount(0f)
+    // The film details dialog sits above the activity's black Compose layer.
+    window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT)
+    window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+    window.setDimAmount(1f)
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     WindowCompat.setDecorFitsSystemWindows(window,false)
     WindowCompat.getInsetsController(window,window.decorView).apply {

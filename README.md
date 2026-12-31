@@ -1,8 +1,11 @@
-# WaxyTV v0.5.23 · Source de référence
+# WaxyTV v0.5.24 · Source de référence
 
 [Windows 10 et 11 x64](windows/README.md) · [Installateur Windows](https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.18-windows/WaxyTV.v0.5.18.exe)
 
 ## Android
+
+- Mon IPTV affiche des bandes noires opaques autour du film en mode Ajuster.
+- WaxyStreamFree réduit les calculs lors des déplacements Haut et Bas en mode TV intelligent (Bêta).
 
 - Naviguez avec les flèches en mode TV intelligent (Bêta) grâce à un index des éléments proches de l’écran.
 - Retrouvez Mes sites dans les réglages WaxyStreamFree ou avec la touche Favoris. Le bouton flottant disparaît.

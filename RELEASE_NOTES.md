@@ -1,3 +1,2 @@
-- Naviguez avec les flèches en mode TV intelligent (Bêta) grâce à un index des éléments proches de l’écran.
-- Retrouvez Mes sites dans les réglages WaxyStreamFree ou avec la touche Favoris. Le bouton flottant disparaît.
-- Le mode Curseur reste le mode par défaut.
+- Mon IPTV affiche des bandes noires opaques autour du film en mode Ajuster.
+- WaxyStreamFree réduit les calculs lors des déplacements Haut et Bas en mode TV intelligent (Bêta).

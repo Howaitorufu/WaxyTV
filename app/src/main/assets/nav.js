@@ -27,7 +27,10 @@
   }
   document.querySelectorAll('header,nav,[role=banner],[role=navigation]').forEach(inspect);
   for(var x=1;x<innerWidth;x+=Math.max(1,innerWidth/5))
-   for(var y=1;y<innerHeight;y+=32)inspect(document.elementFromPoint(x,y));
+   for(var y=1;y<innerHeight;y+=32){
+    inspect(document.elementFromPoint(x,y));
+    if(y>=innerHeight/4&&y<innerHeight*.75)y=innerHeight*.75;
+   }
  }
  function bounds(el,l,right){
   var area={top:0,bottom:innerHeight,menu:false};
@@ -131,8 +134,19 @@
   if(!delta&&r.height+10<=area.bottom-area.top)delta=Math.max(0,r.bottom-area.bottom+5);
   if(Math.abs(delta)>=1)window.scrollBy({top:delta,left:0,behavior:'instant'});
  }
+ // Validate just the selected element after scrolling. Rebuild neighbors on demand.
+ function visible(el){
+  if(!el||!el.isConnected||el.ownerDocument!==document)return;
+  var a=item(el,0,0,{l:0,t:0,r:innerWidth,b:innerHeight},function(){return true});
+  if(a&&a.hit.closest(selector)===el)return a;
+ }
  function refresh(){
   pending=0;if(!active)return;
+  if(!cache&&current){
+   measure();
+   var selected=visible(current.el);
+   if(selected){paint(selected);return}
+  }
   var all=scan();paint(all.find(function(a){return a.el===(current?current.el:resume)})||all[0]);resume=null;
  }
  function schedule(){
@@ -141,7 +155,8 @@
  }
  var changes=new MutationObserver(function(records){
   records.forEach(function(m){
-   if(m.target===ring)return;
+   if(m.target===ring||m.type==='childList'&&!m.removedNodes.length&&m.addedNodes.length===1&&m.addedNodes[0]===ring)return;
+   if(m.type==='attributes'&&/^(aria-label|title|alt|aria-describedby)$/.test(m.attributeName))return;
    if(m.type==='childList'){
     m.removedNodes.forEach(subtree);m.addedNodes.forEach(subtree);
    }else if(m.type==='attributes')track(m.target);
@@ -163,7 +178,8 @@
   }
   window.scrollBy({left:dx*innerWidth*.65,top:dy*innerHeight*.65,behavior:'instant'});schedule();
  }
- window.__waxyLab=function(k){
+ window.__waxyLab=function(k,metrics){
+  var start=metrics&&performance.now();
   if(k===-1){
    resume=current&&current.el;active=false;changes.disconnect();if(io)io.disconnect();
    near.clear();cache=null;bars=[];ready=false;
@@ -184,6 +200,7 @@
   }
   var dx=k===21?-1:k===22?1:0,dy=k===19?-1:k===20?1:0;
   if(!from){if(all.length)paint(all[0]);else scroll(dx,dy);return}
+  if(metrics)metrics.geometry=performance.now()-start;
   var best,score=Infinity;
   all.forEach(function(a){
    var x=a.x-from.x,y=a.y-from.y,d=x*dx+y*dy,c=Math.abs(dx?y:x);
@@ -200,6 +217,8 @@
     var distance=dy<0?from.t-r.bottom:r.top-from.b;
     if(distance< -1||distance>innerHeight||r.width<4||r.height<4||
        r.right<=0||r.left>=innerWidth||el.closest('[hidden],[inert],[disabled],[aria-hidden=true],[aria-disabled=true]'))return;
+    var cost=distance+Math.abs(from.x-(r.left+r.right)/2);
+    if(cost>=rank)return;
     var area=bounds(el,r.left,r.right);
     if(area.menu||(dy<0?r.bottom>area.top+4:r.top<area.bottom-4))return;
     for(var p=el;p;p=p.parentElement){
@@ -207,11 +226,11 @@
      if(!+s.opacity||s.visibility!=='visible'||s.pointerEvents==='none'||s.position==='fixed')return;
      if(p!==el&&s.overflowX!=='visible'&&(r.left>=q.right||r.right<=q.left))return;
     }
-    var cost=distance+Math.abs(from.x-(r.left+r.right)/2);
-    if(cost<rank){rank=cost;prev=el}
+    rank=cost;prev=el;
    });
    if(prev)best={el:prev};
   }
+  if(metrics)metrics.search=performance.now()-start-metrics.geometry;
   if(!best){scroll(dx,dy);return}
   if(!best.menu){
    var rect=best.el.getBoundingClientRect();
@@ -220,7 +239,15 @@
     paint(best);return;
    }
    cache=null;
+   var before=metrics&&performance.now();
    best.el.scrollIntoView({block:'nearest',inline:dx?'center':'nearest',behavior:'instant'});
+   if(dy&&best.el.ownerDocument===document){
+    // Reuse the header bounds for this key. Scroll/resize observers recheck sticky bars.
+    reveal(best.el);
+    if(metrics)metrics.scroll=performance.now()-before;
+    var target=visible(best.el);
+    if(target){paint(target);schedule();return}
+   }
    measure();reveal(best.el);
   }
   var next=scan();
