@@ -1,16 +1,13 @@
 {
-  "versionName": "0.5.23",
+  "versionName": "0.5.25",
   "platform": "windows-x64",
-  "installerUrl": "https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.23-windows/WaxyTV.v0.5.23.exe",
-  "size": 162843972,
-  "sha256": "f851695f8b62926e468a4ac3e3d24cbd8c19215c2a913136f6648948b25f4908",
-  "signature": "onnVSuDhTJ9Kuq+Sga//8No69AZvHwt4SjntYc6qSuMTU4GfX4Q3yODQn7ImHhqt85UXvRQskCw+jMcdWKWV4Q==",
+  "installerUrl": "https://github.com/Howaitorufu/WaxyTV/releases/download/v0.5.25-windows/WaxyTV.v0.5.25.exe",
+  "size": 162853700,
+  "sha256": "a10113c0251de7336692624a4c583a1b35e6db554bf7c8f27731e20081fd26df",
+  "signature": "wJMqIzsyFDAJwSfPuSb1CE6yuu8efwHYE0B1HAhwc1HKIBH8trXe2++JEha0v5wFwadh7AcMmg81JTiQlAwVxA==",
   "releaseNotes": [
-    "Accueil cinéma avec bannières en fondu, reprise et rangées illustrées.",
-    "Affiches agrandies, recherche indexée et menu de navigation fixe.",
-    "Profils avec avatars, identifiants masqués et actions compactes.",
-    "Lecture des films et du Direct TS avec priorité IPv4 et gestion des redirections.",
-    "Cache du guide et des playlists avec actualisation EPG dédiée.",
-    "Commandes WaxyStreamFree stabilisées au survol."
+    "Consultez les sites suggérés dans la gestion des sites de WaxyStreamFree.",
+    "Ouvrez une suggestion ou ajoutez-la à vos sites sans changer votre démarrage.",
+    "Retrouvez la dernière liste valide même hors connexion."
   ]
 }
